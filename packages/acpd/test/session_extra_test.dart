@@ -174,4 +174,125 @@ void main() {
       await pair.close();
     });
   });
+
+  group('Session lifecycle management', () {
+    test('resume, mode, config, and close use typed session APIs', () async {
+      final pair = MemoryTransportPair();
+      var selectedMode = '';
+      var closed = false;
+      final agent = AgentRole().handle('session/resume', (params, ctx) {
+        return const ResumeSessionResponse(
+          modes: [
+            SessionMode(id: 'normal', name: 'Normal'),
+            SessionMode(id: 'plan', name: 'Plan'),
+          ],
+          configOptions: [
+            SessionConfigBooleanOption(
+              id: 'thinking',
+              name: 'Thinking',
+              currentValue: false,
+            ),
+          ],
+        ).toJson();
+      }).handle('session/set_mode', (params, ctx) {
+        selectedMode = params['modeId']! as String;
+        return const SetSessionModeResponse().toJson();
+      }).handle('session/set_config_option', (params, ctx) {
+        return const SetSessionConfigOptionResponse(
+          configOptions: [
+            SessionConfigBooleanOption(
+              id: 'thinking',
+              name: 'Thinking',
+              currentValue: true,
+            ),
+          ],
+        ).toJson();
+      }).handle('session/close', (params, ctx) {
+        closed = true;
+        return const CloseSessionResponse().toJson();
+      }).connect(pair.right);
+
+      final client = ClientRole().connect(pair.left);
+      final session = await Session.resume(
+        client,
+        const ResumeSessionRequest(sessionId: 'resumed', cwd: '.'),
+      );
+
+      expect(session.sessionId, 'resumed');
+      expect(session.modes?.currentModeId, 'normal');
+      await session.setMode('plan');
+      expect(selectedMode, 'plan');
+      expect(session.modes?.currentModeId, 'plan');
+
+      final options = await session.setConfigOption(
+        const SetBooleanConfigOption(
+          sessionId: 'resumed',
+          configId: 'thinking',
+          value: true,
+        ),
+      );
+      expect(
+        (options.single as SessionConfigBooleanOption).currentValue,
+        isTrue,
+      );
+
+      await session.close();
+      expect(closed, isTrue);
+      await client.close();
+      await agent.close();
+      await pair.close();
+    });
+
+    test('session updates keep mode and config state current', () async {
+      final pair = MemoryTransportPair();
+      final agent = AgentRole().handle('session/new', (params, ctx) {
+        return const NewSessionResponse(
+          sessionId: 's',
+          modes: [
+            SessionMode(id: 'normal', name: 'Normal'),
+            SessionMode(id: 'plan', name: 'Plan'),
+          ],
+        ).toJson();
+      }).handle('session/prompt', (params, ctx) {
+        ctx.sessionUpdate(
+          sessionId: 's',
+          update: CurrentModeSessionUpdate(currentModeId: 'plan'),
+        );
+        ctx.sessionUpdate(
+          sessionId: 's',
+          update: ConfigOptionSessionUpdate(
+            configOptions: const [
+              SessionConfigBooleanOption(
+                id: 'thinking',
+                name: 'Thinking',
+                currentValue: true,
+              ),
+            ],
+          ),
+        );
+        return const PromptResponse(
+          stopReason: StopReason.endTurn,
+        ).toJson();
+      }).connect(pair.right);
+
+      final client = ClientRole().connect(pair.left);
+      final session = await Session.create(
+        client,
+        const NewSessionRequest(cwd: '.', mcpServers: []),
+      );
+      await session.sendPrompt(const [TextContentBlock(text: 'go')]);
+
+      expect(session.modes?.currentModeId, 'plan');
+      expect(
+        (session.configOptions.single as SessionConfigBooleanOption)
+            .currentValue,
+        isTrue,
+      );
+
+      session.dispose();
+      await client.close();
+      await agent.close();
+      await pair.close();
+    });
+  });
 }

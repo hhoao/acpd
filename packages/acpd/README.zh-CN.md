@@ -13,8 +13,8 @@
 - 完整的稳定版 ACP v1 Schema 和全部协议方法。
 - 单条与批量 JSON-RPC 帧，批量响应保持顺序和分组。
 - 双向并发请求、通知、扩展方法、超时和协作式取消。
-- 带强类型 Context 的 `AgentRole` 与 `ClientRole`。
-- 高级 `Session` 生命周期，支持流式更新、模式、配置和 Prompt 结果。
+- 带强类型 Context 的 `AgentRole` 与 `ClientRole`，支持请求超时和协作式取消。
+- 高级 `Session` create/load/resume/close 生命周期，支持流式更新、实时模式、配置和 Prompt 结果。
 - 纯 Dart：支持 VM、Flutter、Web 和 WASM，不依赖 `dart:io`。
 
 Stdio/进程传输使用 [`acpd_io`](https://pub.dev/packages/acpd_io)，HTTP/SSE/WebSocket 使用 [`acpd_http`](https://pub.dev/packages/acpd_http)，测试 Peer 使用 [`acpd_test`](https://pub.dev/packages/acpd_test)。

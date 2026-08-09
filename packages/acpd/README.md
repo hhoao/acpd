@@ -13,8 +13,8 @@ The platform-neutral Dart SDK for the [Agent Client Protocol (ACP)](https://agen
 - Every stable ACP v1 schema type and method.
 - Single and batch JSON-RPC frames with ordered grouped responses.
 - Concurrent bidirectional requests, notifications, extension methods, timeouts, and cooperative cancellation.
-- `AgentRole` and `ClientRole` builders with typed contexts.
-- High-level `Session` lifecycle with streamed updates, modes, config options, and prompt results.
+- `AgentRole` and `ClientRole` builders with typed contexts, request timeouts, and cooperative cancellation.
+- High-level `Session` create/load/resume/close lifecycle with streamed updates, live modes, config options, and prompt results.
 - Pure Dart: VM, Flutter, Web, and WASM; no `dart:io` dependency.
 
 Use [`acpd_io`](https://pub.dev/packages/acpd_io) for stdio/process transports, [`acpd_http`](https://pub.dev/packages/acpd_http) for HTTP/SSE/WebSocket, and [`acpd_test`](https://pub.dev/packages/acpd_test) for test peers.

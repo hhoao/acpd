@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:test/test.dart';
 import 'package:acpd/acpd.dart';
 import 'support/acpd_test_support.dart';
@@ -140,6 +142,34 @@ void main() {
       final resp = await client.client.initialize(
           const InitializeRequest(protocolVersion: ProtocolVersion.v1));
       expect(resp.agentCapabilities?.loadSession, isTrue);
+      await client.close();
+      await mock.close();
+    });
+
+    test('typed request timeout cancels the agent handler', () async {
+      final mock = MockAgent();
+      final cancelled = Completer<void>();
+      mock.connection.onCancellableRequest('initialize', (
+        params,
+        cancellation,
+      ) async {
+        await cancellation.whenCancelled;
+        cancelled.complete();
+        return const InitializeResponse(
+          protocolVersion: ProtocolVersion.v1,
+        ).toJson();
+      });
+      final client = ClientRole().connect(mock.clientTransport);
+
+      await expectLater(
+        client.client.initialize(
+          const InitializeRequest(protocolVersion: ProtocolVersion.v1),
+          timeout: const Duration(milliseconds: 20),
+        ),
+        throwsA(isA<TimeoutException>()),
+      );
+      await cancelled.future.timeout(const Duration(seconds: 1));
+
       await client.close();
       await mock.close();
     });

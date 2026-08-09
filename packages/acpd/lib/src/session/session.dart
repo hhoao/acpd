@@ -86,8 +86,9 @@ class Session {
   /// Creates a new session via `session/new`.
   static Future<Session> create(
     ClientConnection conn,
-    NewSessionRequest request,
-  ) async {
+    NewSessionRequest request, {
+    Duration? timeout,
+  }) async {
     // Register the background listener before sending session/new, so any
     // updates the agent emits during setup are not lost. The sessionId is
     // unknown until the response arrives, so we buffer unconditionally and
@@ -97,7 +98,12 @@ class Session {
       final notif = _parseUpdate(params);
       if (notif != null) early.add(notif);
     });
-    final resp = await conn.client.newSession(request);
+    late final NewSessionResponse resp;
+    try {
+      resp = await conn.client.newSession(request, timeout: timeout);
+    } finally {
+      earlySub.dispose();
+    }
     final session = Session._(conn, resp.sessionId);
     session.modes = resp.modes.isNotEmpty
         ? SessionModeState(
@@ -107,12 +113,11 @@ class Session {
         : null;
     session.configOptions = resp.configOptions;
     session.meta = resp.meta;
-    session._backgroundUpdates.addAll(
-      early
-          .where((notification) => notification.sessionId == resp.sessionId)
-          .map((notification) => notification.update),
-    );
-    earlySub.dispose();
+    for (final notification in early) {
+      if (notification.sessionId == resp.sessionId) {
+        session._recordBackgroundUpdate(notification.update);
+      }
+    }
     session._startBackgroundListener();
     return session;
   }
@@ -120,20 +125,48 @@ class Session {
   /// Loads an existing session via `session/load`.
   static Future<Session> load(
     ClientConnection conn,
-    LoadSessionRequest request,
-  ) async {
+    LoadSessionRequest request, {
+    Duration? timeout,
+  }) async {
     final session = Session._(conn, request.sessionId);
     session._startBackgroundListener();
-    final resp = await conn.client.loadSession(request);
-    session.modes = resp.modes.isNotEmpty
+    try {
+      final resp = await conn.client.loadSession(request, timeout: timeout);
+      session._applySetupResponse(resp);
+      return session;
+    } on Object {
+      session.dispose();
+      rethrow;
+    }
+  }
+
+  /// Resumes an existing session via `session/resume`.
+  static Future<Session> resume(
+    ClientConnection conn,
+    ResumeSessionRequest request, {
+    Duration? timeout,
+  }) async {
+    final session = Session._(conn, request.sessionId);
+    session._startBackgroundListener();
+    try {
+      final resp = await conn.client.resumeSession(request, timeout: timeout);
+      session._applySetupResponse(resp);
+      return session;
+    } on Object {
+      session.dispose();
+      rethrow;
+    }
+  }
+
+  void _applySetupResponse(LoadSessionResponse resp) {
+    modes = resp.modes.isNotEmpty
         ? SessionModeState(
             currentModeId: resp.modes.first.id,
             availableModes: resp.modes,
           )
         : null;
-    session.configOptions = resp.configOptions;
-    session.meta = resp.meta;
-    return session;
+    configOptions = resp.configOptions;
+    meta = resp.meta;
   }
 
   void _startBackgroundListener() {
@@ -141,14 +174,37 @@ class Session {
         _conn.connection.onNotification('session/update', (params) {
       final notif = _parseUpdate(params);
       if (notif != null && notif.sessionId == sessionId) {
-        _backgroundUpdates.add(notif.update);
+        _recordBackgroundUpdate(notif.update);
       }
     });
   }
 
+  void _recordBackgroundUpdate(SessionUpdate update) {
+    _applyUpdate(update);
+    _backgroundUpdates.add(update);
+  }
+
+  void _applyUpdate(SessionUpdate update) {
+    switch (update) {
+      case CurrentModeSessionUpdate(:final currentModeId):
+        modes = SessionModeState(
+          currentModeId: currentModeId,
+          availableModes: modes?.availableModes ?? const [],
+          meta: modes?.meta,
+        );
+      case ConfigOptionSessionUpdate(:final configOptions):
+        this.configOptions = List.unmodifiable(configOptions);
+      default:
+        break;
+    }
+  }
+
   /// Sends a prompt and collects all `session/update` notifications until the
   /// turn ends.
-  Future<PromptTurnResult> sendPrompt(List<ContentBlock> prompt) async {
+  Future<PromptTurnResult> sendPrompt(
+    List<ContentBlock> prompt, {
+    Duration? timeout,
+  }) async {
     final updates = <SessionUpdate>[];
     updates.addAll(_backgroundUpdates);
     _backgroundUpdates.clear();
@@ -156,15 +212,16 @@ class Session {
     final reg = _conn.connection.onNotification('session/update', (params) {
       final notif = _parseUpdate(params);
       if (notif != null && notif.sessionId == sessionId) {
+        _applyUpdate(notif.update);
         updates.add(notif.update);
       }
     });
 
     try {
-      final response = await _conn.client.prompt(PromptRequest(
-        sessionId: sessionId,
-        prompt: prompt,
-      ));
+      final response = await _conn.client.prompt(
+        PromptRequest(sessionId: sessionId, prompt: prompt),
+        timeout: timeout,
+      );
       // Flush queued notifications before returning.
       await Future<void>.delayed(Duration.zero);
       return PromptTurnResult(
@@ -181,6 +238,49 @@ class Session {
 
   /// Cancels the ongoing turn via `session/cancel`.
   void cancel() => _conn.client.cancel(sessionId);
+
+  /// Changes the current session mode and updates [modes] after success.
+  Future<void> setMode(String modeId, {Duration? timeout}) async {
+    await _conn.client.setSessionMode(
+      SetSessionModeRequest(sessionId: sessionId, modeId: modeId),
+      timeout: timeout,
+    );
+    modes = SessionModeState(
+      currentModeId: modeId,
+      availableModes: modes?.availableModes ?? const [],
+      meta: modes?.meta,
+    );
+  }
+
+  /// Changes one session configuration option and stores the authoritative
+  /// option list returned by the agent.
+  Future<List<SessionConfigOption>> setConfigOption(
+    SetSessionConfigOptionRequest request, {
+    Duration? timeout,
+  }) async {
+    if (request.sessionId != sessionId) {
+      throw ArgumentError.value(
+        request.sessionId,
+        'request.sessionId',
+        'must match the active session $sessionId',
+      );
+    }
+    final response = await _conn.client.setSessionConfigOption(
+      request,
+      timeout: timeout,
+    );
+    configOptions = List.unmodifiable(response.configOptions);
+    return configOptions;
+  }
+
+  /// Closes the remote session and releases local notification listening.
+  Future<void> close({Duration? timeout}) async {
+    await _conn.client.closeSession(
+      CloseSessionRequest(sessionId: sessionId),
+      timeout: timeout,
+    );
+    dispose();
+  }
 
   /// Releases background notification listening.
   void dispose() => _backgroundSub?.dispose();
