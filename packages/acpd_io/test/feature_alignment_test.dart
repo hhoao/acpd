@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 import 'package:test/test.dart';
 import 'package:acpd/acpd.dart';
 import 'package:acpd_io/acpd_io.dart';
@@ -54,6 +56,25 @@ void main() {
       expect(a, b);
       expect(a.hashCode, b.hashCode);
       expect(a == const AcpAgentConfig(command: 'y'), isFalse);
+      expect(
+        a == const AcpAgentConfig(command: 'x', args: ['1', '2']),
+        isFalse,
+      );
+      expect(
+        const AcpAgentConfig(command: 'x', args: ['1', '2']) == a,
+        isFalse,
+      );
+
+      final ordered = const AcpAgentConfig(
+        command: 'x',
+        env: {'A': '1', 'B': '2'},
+      );
+      final reordered = const AcpAgentConfig(
+        command: 'x',
+        env: {'B': '2', 'A': '1'},
+      );
+      expect(ordered, reordered);
+      expect(ordered.hashCode, reordered.hashCode);
     });
 
     test('toJson/fromJson round-trip', () {
@@ -94,6 +115,17 @@ void main() {
       expect(agent.pid, greaterThan(0));
       await agent.close();
     });
+
+    test('rejects malformed quoting and escaping', () {
+      expect(
+        () => AcpAgent.fromCommandString('/bin/echo "unterminated'),
+        throwsFormatException,
+      );
+      expect(
+        () => AcpAgent.fromCommandString('/bin/echo trailing\\'),
+        throwsFormatException,
+      );
+    });
   });
 
   group('JSON config parsing', () {
@@ -119,6 +151,27 @@ void main() {
       expect(lines, contains('error output'));
       expect(agent.stderrTail, contains('error output'));
       await agent.close();
+    });
+
+    test('keeps a byte-bounded valid UTF-8 stderr tail', () async {
+      final agent = await AcpAgent.start(
+        AcpAgentConfig(
+          command: Platform.resolvedExecutable,
+          args: const ['run', 'test/fixtures/large_stderr_agent.dart'],
+          workingDirectory: Directory.current.path,
+        ),
+      );
+
+      expect(
+        await agent.exitCode.timeout(const Duration(seconds: 10)),
+        0,
+      );
+      await agent.close();
+
+      final tail = agent.stderrTail;
+      expect(tail, isNotEmpty);
+      expect(utf8.encode(tail).length, lessThanOrEqualTo(64 * 1024));
+      expect(tail, isNot(contains('\uFFFD')));
     });
   });
 

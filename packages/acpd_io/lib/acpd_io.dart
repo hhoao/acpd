@@ -361,11 +361,18 @@ class AcpAgentConfig {
           workingDirectory == other.workingDirectory;
 
   @override
-  int get hashCode =>
-      Object.hash(command, Object.hashAll(args), env, workingDirectory);
+  int get hashCode => Object.hash(
+        command,
+        Object.hashAll(args),
+        Object.hashAllUnordered(
+          env.entries.map((entry) => Object.hash(entry.key, entry.value)),
+        ),
+        workingDirectory,
+      );
 }
 
 bool _listEq(List<String> a, List<String> b) {
+  if (a.length != b.length) return false;
   for (var i = 0; i < a.length; i++) {
     if (a[i] != b[i]) return false;
   }
@@ -567,6 +574,12 @@ List<String> _shellSplit(String input) {
     buf.writeCharCode(ch);
     hasContent = true;
   }
+  if (escape) {
+    throw const FormatException('Command string ends with an escape.');
+  }
+  if (inSingle || inDouble) {
+    throw const FormatException('Command string contains an unclosed quote.');
+  }
   if (hasContent) result.add(buf.toString());
   return result;
 }
@@ -584,12 +597,22 @@ List<String> _shellSplit(String input) {
 /// Bounded stderr capture with both live lines and a queryable tail.
 class _StderrCapture {
   _StderrCapture(Stream<List<int>> input) {
-    _subscription = input.listen(
-      _add,
-      onError: _controller.addError,
-      onDone: _finish,
-      cancelOnError: false,
-    );
+    _subscription = input
+        .transform(
+          StreamTransformer<List<int>, List<int>>.fromHandlers(
+            handleData: (bytes, sink) {
+              _retainTail(bytes);
+              sink.add(bytes);
+            },
+          ),
+        )
+        .transform(const Utf8Decoder(allowMalformed: true))
+        .listen(
+          _addDecoded,
+          onError: _controller.addError,
+          onDone: _finish,
+          cancelOnError: false,
+        );
   }
 
   static const _maxBytes = 64 * 1024;
@@ -597,20 +620,38 @@ class _StderrCapture {
       StreamController<String>.broadcast();
   final Completer<void> _done = Completer<void>();
   final StringBuffer _lineBuffer = StringBuffer();
-  late final StreamSubscription<List<int>> _subscription;
-  String _tail = '';
+  final List<int> _tailBytes = <int>[];
+  late final StreamSubscription<String> _subscription;
   bool _closed = false;
 
   Stream<String> get lines => _controller.stream;
 
-  String get tail => _tail;
+  String get tail => utf8.decode(_tailBytes, allowMalformed: true);
 
-  void _add(List<int> bytes) {
-    final text = utf8.decode(bytes, allowMalformed: true);
-    _tail += text;
-    if (_tail.length > _maxBytes) {
-      _tail = _tail.substring(_tail.length - _maxBytes);
+  void _retainTail(List<int> bytes) {
+    if (bytes.isEmpty) return;
+    var truncated = false;
+    if (bytes.length >= _maxBytes) {
+      truncated = _tailBytes.isNotEmpty || bytes.length > _maxBytes;
+      _tailBytes
+        ..clear()
+        ..addAll(bytes.getRange(bytes.length - _maxBytes, bytes.length));
+    } else {
+      _tailBytes.addAll(bytes);
+      final overflow = _tailBytes.length - _maxBytes;
+      if (overflow > 0) {
+        _tailBytes.removeRange(0, overflow);
+        truncated = true;
+      }
     }
+    if (truncated) {
+      while (_tailBytes.isNotEmpty && (_tailBytes.first & 0xC0) == 0x80) {
+        _tailBytes.removeAt(0);
+      }
+    }
+  }
+
+  void _addDecoded(String text) {
     _lineBuffer.write(text);
     var pending = _lineBuffer.toString();
     var newline = pending.indexOf('\n');
