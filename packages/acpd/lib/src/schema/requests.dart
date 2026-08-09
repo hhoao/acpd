@@ -237,20 +237,20 @@ class NewSessionRequest {
 class NewSessionResponse {
   const NewSessionResponse({
     required this.sessionId,
-    this.modes = const [],
+    this.modes,
     this.configOptions = const [],
     Map<String, Object?>? meta,
   }) : meta = meta ?? const {};
 
   final String sessionId;
-  final List<SessionMode> modes;
+  final SessionModeState? modes;
   final List<SessionConfigOption> configOptions;
   final Map<String, Object?> meta;
 
   factory NewSessionResponse.fromJson(Map<String, Object?> json) {
     return NewSessionResponse(
       sessionId: requireField<String>(json, 'sessionId'),
-      modes: readListField(json, 'modes', SessionMode.fromJson),
+      modes: _readSessionModeState(json['modes']),
       configOptions:
           readListField(json, 'configOptions', SessionConfigOption.fromJson),
       meta: readMeta(json),
@@ -259,7 +259,7 @@ class NewSessionResponse {
 
   Map<String, Object?> toJson() {
     final json = <String, Object?>{'sessionId': sessionId};
-    if (modes.isNotEmpty) json['modes'] = modes.map((m) => m.toJson()).toList();
+    if (modes != null) json['modes'] = modes!.toJson();
     if (configOptions.isNotEmpty) {
       json['configOptions'] = configOptions.map((o) => o.toJson()).toList();
     }
@@ -313,18 +313,18 @@ class LoadSessionRequest {
 /// Response to `session/load`.
 class LoadSessionResponse {
   const LoadSessionResponse({
-    this.modes = const [],
+    this.modes,
     this.configOptions = const [],
     Map<String, Object?>? meta,
   }) : meta = meta ?? const {};
 
-  final List<SessionMode> modes;
+  final SessionModeState? modes;
   final List<SessionConfigOption> configOptions;
   final Map<String, Object?> meta;
 
   factory LoadSessionResponse.fromJson(Map<String, Object?> json) {
     return LoadSessionResponse(
-      modes: readListField(json, 'modes', SessionMode.fromJson),
+      modes: _readSessionModeState(json['modes']),
       configOptions:
           readListField(json, 'configOptions', SessionConfigOption.fromJson),
       meta: readMeta(json),
@@ -333,7 +333,7 @@ class LoadSessionResponse {
 
   Map<String, Object?> toJson() {
     final json = <String, Object?>{};
-    if (modes.isNotEmpty) json['modes'] = modes.map((m) => m.toJson()).toList();
+    if (modes != null) json['modes'] = modes!.toJson();
     if (configOptions.isNotEmpty) {
       json['configOptions'] = configOptions.map((o) => o.toJson()).toList();
     }
@@ -581,6 +581,10 @@ class SetSessionModeResponse {
 List<String> _readStringList(Object? raw) {
   if (raw is! List) return const [];
   return raw.whereType<String>().toList();
+}
+
+SessionModeState? _readSessionModeState(Object? raw) {
+  return raw is Map<String, Object?> ? SessionModeState.fromJson(raw) : null;
 }
 
 List<McpServer> _readMcpServers(Object? raw) {

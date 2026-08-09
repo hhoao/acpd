@@ -150,8 +150,8 @@ class ToolCallUpdate {
     this.kind,
     this.status,
     this.title,
-    this.content = const [],
-    this.locations = const [],
+    this.content,
+    this.locations,
     this.rawInput,
     this.rawOutput,
     Map<String, Object?>? meta,
@@ -161,8 +161,14 @@ class ToolCallUpdate {
   final ToolKind? kind;
   final ToolCallStatus? status;
   final String? title;
-  final List<ToolCallContent> content;
-  final List<ToolCallLocation> locations;
+
+  /// Replacement content when present. `null` means the field was omitted;
+  /// an empty list explicitly clears the current content.
+  final List<ToolCallContent>? content;
+
+  /// Replacement locations when present. `null` means the field was omitted;
+  /// an empty list explicitly clears the current locations.
+  final List<ToolCallLocation>? locations;
   final String? rawInput;
   final String? rawOutput;
   final Map<String, Object?> meta;
@@ -173,9 +179,13 @@ class ToolCallUpdate {
       kind: _readKind(json['kind']),
       status: ToolCallStatus.fromJson(json['status'] as String?),
       title: readField<String>(json, 'title'),
-      content: readListField(json, 'content', ToolCallContent.fromJson)
-          .cast<ToolCallContent>(),
-      locations: readListField(json, 'locations', ToolCallLocation.fromJson),
+      content: json['content'] is List
+          ? readListField(json, 'content', ToolCallContent.fromJson)
+              .cast<ToolCallContent>()
+          : null,
+      locations: json['locations'] is List
+          ? readListField(json, 'locations', ToolCallLocation.fromJson)
+          : null,
       rawInput: readField<String>(json, 'rawInput'),
       rawOutput: readField<String>(json, 'rawOutput'),
       meta: readMeta(json),
@@ -187,11 +197,11 @@ class ToolCallUpdate {
     if (kind != null) json['kind'] = kind!.toJson();
     if (status != null) json['status'] = status!.toJson();
     if (title != null) json['title'] = title;
-    if (content.isNotEmpty) {
-      json['content'] = content.map((c) => c.toJson()).toList();
+    if (content != null) {
+      json['content'] = content!.map((c) => c.toJson()).toList();
     }
-    if (locations.isNotEmpty) {
-      json['locations'] = locations.map((l) => l.toJson()).toList();
+    if (locations != null) {
+      json['locations'] = locations!.map((l) => l.toJson()).toList();
     }
     if (rawInput != null) json['rawInput'] = rawInput;
     if (rawOutput != null) json['rawOutput'] = rawOutput;

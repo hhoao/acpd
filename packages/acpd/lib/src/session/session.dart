@@ -105,12 +105,7 @@ class Session {
       earlySub.dispose();
     }
     final session = Session._(conn, resp.sessionId);
-    session.modes = resp.modes.isNotEmpty
-        ? SessionModeState(
-            currentModeId: resp.modes.first.id,
-            availableModes: resp.modes,
-          )
-        : null;
+    session.modes = resp.modes;
     session.configOptions = resp.configOptions;
     session.meta = resp.meta;
     for (final notification in early) {
@@ -159,12 +154,7 @@ class Session {
   }
 
   void _applySetupResponse(LoadSessionResponse resp) {
-    modes = resp.modes.isNotEmpty
-        ? SessionModeState(
-            currentModeId: resp.modes.first.id,
-            availableModes: resp.modes,
-          )
-        : null;
+    modes = resp.modes;
     configOptions = resp.configOptions;
     meta = resp.meta;
   }

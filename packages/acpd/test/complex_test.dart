@@ -101,7 +101,9 @@ void main() {
           result.toolCallUpdates[0].update.status, ToolCallStatus.inProgress);
       expect(result.toolCallUpdates[1].update.status, ToolCallStatus.completed);
       expect(
-          result.toolCallUpdates[1].update.content.first, isA<ToolCallDiff>());
+        result.toolCallUpdates[1].update.content!.first,
+        isA<ToolCallDiff>(),
+      );
 
       session.dispose();
       await client.close();

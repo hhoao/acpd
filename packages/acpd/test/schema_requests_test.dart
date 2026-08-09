@@ -287,7 +287,10 @@ void main() {
     test('LoadSessionResponse round-trips with modes + config', () {
       roundTrip(
         const LoadSessionResponse(
-          modes: [SessionMode(id: 'm', name: 'M')],
+          modes: SessionModeState(
+            currentModeId: 'm',
+            availableModes: [SessionMode(id: 'm', name: 'M')],
+          ),
           configOptions: [
             SessionConfigBooleanOption(id: 'b', name: 'B', currentValue: false),
           ],

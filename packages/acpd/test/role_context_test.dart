@@ -198,14 +198,17 @@ void main() {
       mock.connection.onRequest('session/new', (_) {
         return const NewSessionResponse(
           sessionId: 'ns',
-          modes: [SessionMode(id: 'normal', name: 'Normal')],
+          modes: SessionModeState(
+            currentModeId: 'normal',
+            availableModes: [SessionMode(id: 'normal', name: 'Normal')],
+          ),
         ).toJson();
       });
       final client = ClientRole().connect(mock.clientTransport);
       final resp = await client.client
           .newSession(const NewSessionRequest(cwd: '.', mcpServers: []));
       expect(resp.sessionId, 'ns');
-      expect(resp.modes.first.id, 'normal');
+      expect(resp.modes?.currentModeId, 'normal');
       await client.close();
       await mock.close();
     });
@@ -214,13 +217,16 @@ void main() {
       final mock = MockAgent();
       mock.connection.onRequest('session/load', (_) {
         return const LoadSessionResponse(
-          modes: [SessionMode(id: 'm', name: 'M')],
+          modes: SessionModeState(
+            currentModeId: 'm',
+            availableModes: [SessionMode(id: 'm', name: 'M')],
+          ),
         ).toJson();
       });
       final client = ClientRole().connect(mock.clientTransport);
       final resp = await client.client
           .loadSession(const LoadSessionRequest(sessionId: 'x', cwd: '.'));
-      expect(resp.modes.first.id, 'm');
+      expect(resp.modes?.currentModeId, 'm');
       await client.close();
       await mock.close();
     });
@@ -256,13 +262,16 @@ void main() {
       final mock = MockAgent();
       mock.connection.onRequest('session/resume', (_) {
         return const ResumeSessionResponse(
-          modes: [SessionMode(id: 'r', name: 'R')],
+          modes: SessionModeState(
+            currentModeId: 'r',
+            availableModes: [SessionMode(id: 'r', name: 'R')],
+          ),
         ).toJson();
       });
       final client = ClientRole().connect(mock.clientTransport);
       final resp = await client.client
           .resumeSession(const ResumeSessionRequest(sessionId: 'r', cwd: '.'));
-      expect(resp.modes.first.id, 'r');
+      expect(resp.modes?.currentModeId, 'r');
       await client.close();
       await mock.close();
     });

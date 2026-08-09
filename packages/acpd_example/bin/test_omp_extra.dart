@@ -91,7 +91,7 @@ Future<void> main() async {
             ))
             .timeout(const Duration(seconds: 10));
         print(
-            '5. session/load: modes=${loaded.modes.length}, configOptions=${loaded.configOptions.length}');
+            '5. session/load: modes=${loaded.modes?.availableModes.length ?? 0}, configOptions=${loaded.configOptions.length}');
       } catch (e) {
         print('5. session/load: $e');
       }
@@ -108,7 +108,7 @@ Future<void> main() async {
             ))
             .timeout(const Duration(seconds: 10));
         print(
-            '6. session/resume: modes=${resumed.modes.length}, configOptions=${resumed.configOptions.length}');
+            '6. session/resume: modes=${resumed.modes?.availableModes.length ?? 0}, configOptions=${resumed.configOptions.length}');
       } catch (e) {
         print('6. session/resume: $e');
       }

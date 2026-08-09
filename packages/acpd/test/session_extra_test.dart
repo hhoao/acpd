@@ -182,10 +182,13 @@ void main() {
       var closed = false;
       final agent = AgentRole().handle('session/resume', (params, ctx) {
         return const ResumeSessionResponse(
-          modes: [
-            SessionMode(id: 'normal', name: 'Normal'),
-            SessionMode(id: 'plan', name: 'Plan'),
-          ],
+          modes: SessionModeState(
+            currentModeId: 'normal',
+            availableModes: [
+              SessionMode(id: 'normal', name: 'Normal'),
+              SessionMode(id: 'plan', name: 'Plan'),
+            ],
+          ),
           configOptions: [
             SessionConfigBooleanOption(
               id: 'thinking',
@@ -248,10 +251,13 @@ void main() {
       final agent = AgentRole().handle('session/new', (params, ctx) {
         return const NewSessionResponse(
           sessionId: 's',
-          modes: [
-            SessionMode(id: 'normal', name: 'Normal'),
-            SessionMode(id: 'plan', name: 'Plan'),
-          ],
+          modes: SessionModeState(
+            currentModeId: 'normal',
+            availableModes: [
+              SessionMode(id: 'normal', name: 'Normal'),
+              SessionMode(id: 'plan', name: 'Plan'),
+            ],
+          ),
         ).toJson();
       }).handle('session/prompt', (params, ctx) {
         ctx.sessionUpdate(

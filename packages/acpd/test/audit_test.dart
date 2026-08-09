@@ -9,10 +9,13 @@ void main() {
       final agent = AgentRole().handle('session/new', (p, ctx) {
         return const NewSessionResponse(
           sessionId: 's1',
-          modes: [
-            SessionMode(id: 'plan', name: 'Plan'),
-            SessionMode(id: 'normal', name: 'Normal'),
-          ],
+          modes: SessionModeState(
+            currentModeId: 'normal',
+            availableModes: [
+              SessionMode(id: 'plan', name: 'Plan'),
+              SessionMode(id: 'normal', name: 'Normal'),
+            ],
+          ),
           configOptions: [
             SessionConfigBooleanOption(id: 'b', name: 'B', currentValue: true),
           ],
@@ -25,7 +28,7 @@ void main() {
 
       expect(session.modes, isNotNull);
       expect(session.modes!.availableModes.length, 2);
-      expect(session.modes!.currentModeId, 'plan');
+      expect(session.modes!.currentModeId, 'normal');
       expect(session.configOptions.length, 1);
       expect(session.configOptions.first, isA<SessionConfigBooleanOption>());
 
@@ -39,7 +42,10 @@ void main() {
       final pair = MemoryTransportPair();
       final agent = AgentRole().handle('session/load', (p, ctx) {
         return const LoadSessionResponse(
-          modes: [SessionMode(id: 'm', name: 'M')],
+          modes: SessionModeState(
+            currentModeId: 'm',
+            availableModes: [SessionMode(id: 'm', name: 'M')],
+          ),
         ).toJson();
       }).connect(pair.right);
 

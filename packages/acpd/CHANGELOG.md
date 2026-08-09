@@ -10,3 +10,7 @@
   cancellation.
 - High-level sessions support resume, close, mode and config changes while
   keeping mode and config state synchronized with streamed updates.
+- Session setup responses preserve the ACP `SessionModeState`, including the
+  authoritative current mode instead of inferring it from list order.
+- Partial tool-call updates distinguish omitted content and locations from
+  explicit empty replacements, so clients can merge or clear state correctly.

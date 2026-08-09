@@ -139,6 +139,24 @@ void main() {
       expect(decoded.toolCallId, 'tc1');
       expect(decoded.status, ToolCallStatus.failed);
     });
+
+    test('ToolCallUpdate preserves omitted versus cleared collections', () {
+      final omitted = ToolCallUpdate.fromJson({'toolCallId': 'tc1'});
+      expect(omitted.content, isNull);
+      expect(omitted.locations, isNull);
+      expect(omitted.toJson(), isNot(contains('content')));
+      expect(omitted.toJson(), isNot(contains('locations')));
+
+      final cleared = ToolCallUpdate.fromJson({
+        'toolCallId': 'tc1',
+        'content': <Object?>[],
+        'locations': <Object?>[],
+      });
+      expect(cleared.content, isEmpty);
+      expect(cleared.locations, isEmpty);
+      expect(cleared.toJson()['content'], isEmpty);
+      expect(cleared.toJson()['locations'], isEmpty);
+    });
   });
 
   group('session updates', () {
