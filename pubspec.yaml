@@ -1,0 +1,9 @@
+name: acpd_workspace
+
+environment:
+  sdk: ">=3.5.0 <4.0.0"
+
+# melos 6.x manages multi-package wiring via path dependency_overrides injected
+# at bootstrap. Do NOT use pub `workspace:` — melos and pub workspace conflict.
+dev_dependencies:
+  melos: ^6.0.0

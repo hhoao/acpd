@@ -1,0 +1,15 @@
+include: package:lints/recommended.yaml
+
+analyzer:
+  language:
+    strict-casts: true
+    strict-raw-types: true
+
+linter:
+  rules:
+    - prefer_const_constructors
+    - prefer_final_locals
+    - prefer_single_quotes
+    - unnecessary_const
+    - unnecessary_new
+    - avoid_print

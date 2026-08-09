@@ -1,0 +1,22 @@
+name: acpd
+
+packages:
+  - packages/*
+
+command:
+  bootstrap:
+    runPubGetInParallel: false
+
+scripts:
+  analyze:
+    run: dart analyze
+    packageFilters:
+      dirExists: lib
+  format:
+    exec: dart format .
+  fix:
+    exec: dart fix --apply
+  test:
+    exec: dart test
+    packageFilters:
+      dirExists: test

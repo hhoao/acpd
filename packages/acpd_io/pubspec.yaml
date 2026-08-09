@@ -1,0 +1,24 @@
+name: acpd_io
+description: "dart:io transport implementations for acpd — Stdio, line-buffered codec, and AcpAgent process spawning."
+version: 0.1.0
+
+homepage: https://agentclientprotocol.com/
+documentation: https://github.com/agentclientprotocol/dart-sdk/tree/main/packages/acpd_io
+issue_tracker: https://github.com/agentclientprotocol/dart-sdk/issues
+repository: https://github.com/agentclientprotocol/dart-sdk
+
+topics:
+  - acp
+  - agent
+  - protocol
+  - cli
+
+environment:
+  sdk: ">=3.5.0 <4.0.0"
+
+dependencies:
+  acpd: ^0.1.0
+
+dev_dependencies:
+  lints: ^5.0.0
+  test: ^1.25.0

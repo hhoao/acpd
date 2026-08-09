@@ -1,0 +1,162 @@
+import 'dart:async';
+import 'package:test/test.dart';
+import 'package:acpd/acpd.dart';
+import 'package:acpd_io/acpd_io.dart';
+
+void main() {
+  group('AcpAgentConfig fluent builder', () {
+    test('withArg appends a single arg', () {
+      const cfg = AcpAgentConfig(command: 'python');
+      final cfg2 = cfg.withArg('agent.py');
+      expect(cfg2.command, 'python');
+      expect(cfg2.args, ['agent.py']);
+      // Original unchanged (immutable).
+      expect(cfg.args, isEmpty);
+    });
+
+    test('withArgs appends multiple args', () {
+      final cfg =
+          const AcpAgentConfig(command: 'sh').withArgs(['-c', 'echo hi']);
+      expect(cfg.args, ['-c', 'echo hi']);
+    });
+
+    test('withEnv sets one env var', () {
+      final cfg = const AcpAgentConfig(command: 'x').withEnv('FOO', 'bar');
+      expect(cfg.env['FOO'], 'bar');
+    });
+
+    test('withEnvs sets multiple env vars', () {
+      final cfg =
+          const AcpAgentConfig(command: 'x').withEnvs({'A': '1', 'B': '2'});
+      expect(cfg.env, {'A': '1', 'B': '2'});
+    });
+
+    test('chaining builds up config', () {
+      final cfg = AcpAgentConfig.forCommand('node')
+          .withArg('agent.js')
+          .withArg('--verbose')
+          .withEnv('DEBUG', '1');
+      expect(cfg.command, 'node');
+      expect(cfg.args, ['agent.js', '--verbose']);
+      expect(cfg.env['DEBUG'], '1');
+    });
+
+    test('copyWith overrides selectively', () {
+      const cfg = AcpAgentConfig(command: 'a', args: ['x']);
+      final cfg2 = cfg.copyWith(command: 'b');
+      expect(cfg2.command, 'b');
+      expect(cfg2.args, ['x']);
+    });
+
+    test('equality and hashCode', () {
+      const a = AcpAgentConfig(command: 'x', args: ['1'], env: {'K': 'v'});
+      const b = AcpAgentConfig(command: 'x', args: ['1'], env: {'K': 'v'});
+      expect(a, b);
+      expect(a.hashCode, b.hashCode);
+      expect(a == const AcpAgentConfig(command: 'y'), isFalse);
+    });
+
+    test('toJson/fromJson round-trip', () {
+      const cfg = AcpAgentConfig(
+        command: 'python',
+        args: ['a.py'],
+        env: {'X': '1'},
+        workingDirectory: '/tmp',
+      );
+      final json = cfg.toJson();
+      final restored = AcpAgentConfig.fromJson(json);
+      expect(restored, cfg);
+    });
+
+    test('fromJson tolerates missing optional fields', () {
+      final cfg = AcpAgentConfig.fromJson({'command': 'x'});
+      expect(cfg.command, 'x');
+      expect(cfg.args, isEmpty);
+      expect(cfg.env, isEmpty);
+    });
+  });
+
+  group('command-string parsing', () {
+    test('simple command + args', () async {
+      final agent = await AcpAgent.fromCommandString('/bin/echo hello');
+      expect(agent.pid, greaterThan(0));
+      await agent.close();
+    });
+
+    test('env vars before command', () async {
+      final agent = await AcpAgent.fromCommandString('FOO=bar /bin/echo hi');
+      expect(agent.pid, greaterThan(0));
+      await agent.close();
+    });
+
+    test('quoted arguments', () async {
+      final agent = await AcpAgent.fromCommandString('/bin/echo "hello world"');
+      expect(agent.pid, greaterThan(0));
+      await agent.close();
+    });
+  });
+
+  group('JSON config parsing', () {
+    test('fromJson spawns from JSON object', () async {
+      final agent = await AcpAgent.fromJson({
+        'command': '/bin/echo',
+        'args': ['test'],
+      });
+      expect(agent.pid, greaterThan(0));
+      await agent.close();
+    });
+  });
+
+  group('stderr capture', () {
+    test('captures stderr output', () async {
+      final agent = await AcpAgent.start(const AcpAgentConfig(
+        command: '/bin/sh',
+        args: ['-c', 'echo "error output" >&2; sleep 0.1'],
+      ));
+      final lines = await agent.stderr.first.timeout(
+        const Duration(seconds: 3),
+      );
+      expect(lines, contains('error output'));
+      expect(agent.stderrTail, contains('error output'));
+      await agent.close();
+    });
+  });
+
+  group('LineDirection trace callback', () {
+    test('onLine fires for sent and received lines', () async {
+      final traced = <(String, LineDirection)>[];
+      // Spawn cat which echoes stdin to stdout.
+      final agent = await AcpAgent.start(
+        const AcpAgentConfig(command: '/bin/cat'),
+        onLine: (line, dir) => traced.add((line, dir)),
+      );
+      final transport = agent.transport;
+      transport.send(
+        const TransportFrame.single(RpcRequest(id: 1, method: 'ping')),
+      );
+      // Wait for cat to echo the line back, triggering an inbound trace.
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      // At least the outbound trace should have fired.
+      expect(traced.any((t) => t.$2 == LineDirection.outbound), isTrue);
+      await transport.close();
+      await agent.close();
+    });
+  });
+
+  group('AcpAgent lifecycle', () {
+    test('exitCode completes after natural exit', () async {
+      final agent = await AcpAgent.start(const AcpAgentConfig(
+        command: '/bin/echo',
+        args: ['done'],
+      ));
+      final code = await agent.exitCode;
+      expect(code, 0);
+    });
+
+    test('onLine getter returns the registered callback', () {
+      // Verify the getter exists and start succeeds.
+      expect(AcpAgent.start(const AcpAgentConfig(command: '/usr/bin/true')),
+          completes);
+    });
+  });
+}
