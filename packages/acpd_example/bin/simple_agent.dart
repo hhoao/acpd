@@ -60,7 +60,7 @@ Future<void> main(List<String> args) async {
     return const PromptResponse(stopReason: StopReason.endTurn).toJson();
   }).connect(transport);
 
-  print('[simple-agent] ready on stdio');
+  stderr.writeln('[simple-agent] ready on stdio');
   await agent.closed;
   await transport.close();
 }
