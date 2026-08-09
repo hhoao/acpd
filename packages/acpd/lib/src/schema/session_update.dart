@@ -36,7 +36,7 @@ sealed class SessionUpdate {
   /// The wire discriminator.
   final SessionUpdateKind kind;
 
-  /// The [_meta] payload shared by all variants.
+  /// The `_meta` payload shared by all variants.
   Map<String, Object?> get meta;
 
   /// Parses a session update by its `sessionUpdate` discriminator.

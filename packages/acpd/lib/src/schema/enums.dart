@@ -2,7 +2,7 @@
 ///
 /// These cover every `enum`/`const`-discriminated string and integer type in
 /// the ACP JSON schema. Each enum maps between its snake_case wire value and
-/// the Dart enum value via [fromJson]/[toJson].
+/// the Dart enum value via `fromJson`/`toJson`.
 library;
 
 /// Protocol version identifier.

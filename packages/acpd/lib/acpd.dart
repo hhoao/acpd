@@ -6,11 +6,11 @@
 /// - **Schema types**: strongly-typed definitions of all ACP v1 wire messages.
 /// - **JSON-RPC engine**: request/response correlation, notifications,
 ///   cancellation, and extension methods.
-/// - **Roles**: [Client] and [Agent] abstractions with typed handler builders.
+/// - **Roles**: [ClientRole] and [AgentRole] abstractions with typed handlers.
 /// - **Session**: a high-level helper for the prompt-turn lifecycle.
 ///
 /// Platform-specific transports live in companion packages:
-/// - `package:acpd_io` — Stdio and process-based ([AcpAgent]) transports.
+/// - `package:acpd_io` — Stdio and process-based `AcpAgent` transports.
 /// - `package:acpd_http` — HTTP/SSE and WebSocket transports.
 /// - `package:acpd_test` — in-memory transport pair and mock roles.
 ///

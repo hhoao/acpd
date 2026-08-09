@@ -11,7 +11,7 @@ import 'dart:convert';
 /// The JSON-RPC protocol version string used by every ACP message.
 const String kJsonRpcVersion = '2.0';
 
-/// Converts a JSON-decodeable string into a typed value via [fromJson].
+/// Converts a JSON-decodeable string into a typed value via `fromJson`.
 ///
 /// Convenience wrapper around [jsonDecode] + cast.
 T jsonDecodeAs<T>(String data) => jsonDecode(data) as T;
@@ -85,7 +85,7 @@ List<T> readListField<T>(
   return result;
 }
 
-/// Writes [_meta] into [json] only when non-null and non-empty.
+/// Writes `_meta` into [json] only when non-null and non-empty.
 ///
 /// Avoids serializing `_meta: null` or `_meta: {}`, matching the schema's
 /// nullable-with-default-null semantics.
@@ -95,7 +95,7 @@ void writeMeta(Map<String, Object?> json, Map<String, Object?>? meta) {
   }
 }
 
-/// Reads the [_meta] field, returning an empty map when absent.
+/// Reads the `_meta` field, returning an empty map when absent.
 Map<String, Object?> readMeta(Map<String, Object?> json) {
   final raw = json['_meta'];
   if (raw is Map<String, Object?>) return raw;

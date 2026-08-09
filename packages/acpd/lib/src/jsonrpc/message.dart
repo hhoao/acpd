@@ -145,7 +145,7 @@ class RpcResponse extends RpcMessage {
   /// The const assert guards against accidentally building a response with
   /// neither. To faithfully reproduce a wire `"result": null` (a valid, if
   /// unusual, JSON-RPC success) use [withExplicitNullResult] or the
-  /// [_deserialize] constructor reached by [fromJson].
+  /// Internal `_deserialize` constructor reached by [fromJson].
   const RpcResponse({required this.id, this.result, this.error})
       : assert(error != null || result != null,
             'response must have result or error');
