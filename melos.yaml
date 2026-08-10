@@ -9,10 +9,10 @@ command:
 
 scripts:
   analyze:
-    run: melos exec --dir-exists=lib -- dart analyze
+    run: dart run melos exec --dir-exists=lib -- dart analyze
   format:
     exec: dart format .
   fix:
     exec: dart fix --apply
   test:
-    run: melos exec --dir-exists=test -- dart test
+    run: dart run melos exec --dir-exists=test -- dart test
