@@ -387,14 +387,14 @@ class RequestPermissionRequest {
   static const methodName = 'session/request_permission';
 
   final String sessionId;
-  final ToolCall toolCall;
+  final ToolCallUpdate toolCall;
   final List<PermissionOption> options;
   final Map<String, Object?> meta;
 
   factory RequestPermissionRequest.fromJson(Map<String, Object?> json) {
     return RequestPermissionRequest(
       sessionId: requireField<String>(json, 'sessionId'),
-      toolCall: ToolCall.fromJson(
+      toolCall: ToolCallUpdate.fromJson(
           requireField<Map<String, Object?>>(json, 'toolCall')),
       options: readListField(json, 'options', PermissionOption.fromJson),
       meta: readMeta(json),

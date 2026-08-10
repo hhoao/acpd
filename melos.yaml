@@ -9,14 +9,10 @@ command:
 
 scripts:
   analyze:
-    run: dart analyze
-    packageFilters:
-      dirExists: lib
+    run: melos exec --dir-exists=lib -- dart analyze
   format:
     exec: dart format .
   fix:
     exec: dart fix --apply
   test:
-    exec: dart test
-    packageFilters:
-      dirExists: test
+    run: melos exec --dir-exists=test -- dart test

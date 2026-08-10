@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:test/test.dart';
 import 'package:acpd/acpd.dart';
 import 'support/acpd_test_support.dart';
@@ -7,11 +9,13 @@ void main() {
     test('client→agent initialize round-trip', () async {
       final pair = MemoryTransportPair();
 
-      final agent = AgentRole().handle('initialize', (params, ctx) {
+      final agent = AgentRole().onInitialize((ctx, request, cancellation) {
+        expect(request.clientInfo?.name, 'test-client');
+        expect(cancellation.isCancelled, isFalse);
         return const InitializeResponse(
           protocolVersion: ProtocolVersion.v1,
           agentInfo: Implementation(name: 'test-agent', version: '1.0'),
-        ).toJson();
+        );
       }).connect(pair.right);
 
       final client = ClientRole().connect(pair.left);
@@ -32,13 +36,9 @@ void main() {
       final pair = MemoryTransportPair();
       final updates = <SessionUpdate>[];
 
-      final client = ClientRole().handleNotification(
-        'session/update',
-        (params, ctx) {
-          final notif = SessionUpdateNotification.fromJson(params);
-          updates.add(notif.update);
-        },
-      ).connect(pair.left);
+      final client = ClientRole().onSessionUpdate((ctx, notification) {
+        updates.add(notification.update);
+      }).connect(pair.left);
 
       // Agent side: connect raw and send an update via context.
       final agent = AgentRole().connect(pair.right);
@@ -61,23 +61,43 @@ void main() {
       await pair.close();
     });
 
+    test('client→agent session/cancel notification', () async {
+      final pair = MemoryTransportPair();
+      final cancelled = Completer<CancelNotification>();
+      final agent = AgentRole().onSessionCancel((context, notification) {
+        cancelled.complete(notification);
+      }).connect(pair.right);
+      final client = ClientRole().connect(pair.left);
+
+      client.client.cancel('s1');
+      final notification = await cancelled.future;
+      expect(notification.sessionId, 's1');
+
+      await client.close();
+      await agent.close();
+      await pair.close();
+    });
+
     test('agent→client request_permission', () async {
       final pair = MemoryTransportPair();
 
-      final client = ClientRole().handleRequest(
-        'session/request_permission',
-        (params, ctx) {
-          return const RequestPermissionResponse(
-            outcome: PermissionSelected(optionId: 'allow_once'),
-          ).toJson();
-        },
-      ).connect(pair.left);
+      final client = ClientRole().onRequestPermission((
+        ctx,
+        request,
+        cancellation,
+      ) {
+        expect(request.toolCall.toolCallId, 'tc1');
+        expect(cancellation.isCancelled, isFalse);
+        return const RequestPermissionResponse(
+          outcome: PermissionSelected(optionId: 'allow_once'),
+        );
+      }).connect(pair.left);
 
       final agent = AgentRole().connect(pair.right);
       final outcome =
           await agent.agent.requestPermission(const RequestPermissionRequest(
         sessionId: 's1',
-        toolCall: ToolCall(toolCallId: 'tc1', title: 'Read file'),
+        toolCall: ToolCallUpdate(toolCallId: 'tc1', title: 'Read file'),
         options: [
           PermissionOption(
               optionId: 'allow_once',
@@ -96,9 +116,11 @@ void main() {
     test('full prompt turn: new → prompt → update → response', () async {
       final pair = MemoryTransportPair();
 
-      final agent = AgentRole().handle('session/new', (params, ctx) {
-        return const NewSessionResponse(sessionId: 's1').toJson();
-      }).handle('session/prompt', (params, ctx) async {
+      final agent = AgentRole().onNewSession((ctx, request, cancellation) {
+        expect(request.cwd, '/tmp');
+        return const NewSessionResponse(sessionId: 's1');
+      }).onPrompt((ctx, request, cancellation) async {
+        expect(request.sessionId, 's1');
         // Stream an update, then end the turn.
         ctx.sessionUpdate(
           sessionId: 's1',
@@ -108,7 +130,7 @@ void main() {
             ),
           ),
         );
-        return const PromptResponse(stopReason: StopReason.endTurn).toJson();
+        return const PromptResponse(stopReason: StopReason.endTurn);
       }).connect(pair.right);
 
       final client = ClientRole().connect(pair.left);

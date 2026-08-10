@@ -1,11 +1,11 @@
 name: acpd
 description: "Dart SDK for the Agent Client Protocol (ACP). Build clients, agents, and proxies that speak the ACP wire protocol."
-version: 0.1.0
+version: 1.0.0
 
 homepage: https://agentclientprotocol.com/
-documentation: https://github.com/agentclientprotocol/dart-sdk/tree/main/packages/acpd
-issue_tracker: https://github.com/agentclientprotocol/dart-sdk/issues
-repository: https://github.com/agentclientprotocol/dart-sdk
+documentation: https://github.com/fluttercandies/acpd/tree/main/packages/acpd
+issue_tracker: https://github.com/fluttercandies/acpd/issues
+repository: https://github.com/fluttercandies/acpd
 
 topics:
   - acp

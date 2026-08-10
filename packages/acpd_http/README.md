@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/agentclientprotocol/dart-sdk/main/assets/acpd-logo.png" width="120" alt="acpd logo">
+  <img src="https://raw.githubusercontent.com/fluttercandies/acpd/main/assets/acpd-logo.png" width="120" alt="acpd logo">
 </p>
 
 # acpd_http

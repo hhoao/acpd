@@ -323,7 +323,7 @@ void main() {
         // Request permission for a tool call.
         final outcome = await ctx.requestPermission(RequestPermissionRequest(
           sessionId: sessionId,
-          toolCall: const ToolCall(
+          toolCall: const ToolCallUpdate(
               toolCallId: 'tc', title: 'Run command', kind: ToolKind.execute),
           options: const [
             PermissionOption(

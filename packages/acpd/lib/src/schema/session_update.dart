@@ -344,6 +344,8 @@ class SessionUpdateNotification {
       Map<String, Object?>? meta})
       : meta = meta ?? const {};
 
+  static const methodName = 'session/update';
+
   final String sessionId;
   final SessionUpdate update;
   final Map<String, Object?> meta;

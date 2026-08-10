@@ -101,7 +101,7 @@ void main() {
       );
     });
 
-    test('embedded_resource text round-trips', () {
+    test('resource text round-trips', () {
       final er = const EmbeddedResource(
         resource: TextResourceContents(text: 'hi', uri: 'file:///x'),
       );
@@ -130,20 +130,48 @@ void main() {
       roundTrip(tc, (v) => v.toJson(), ToolCall.fromJson);
     });
 
+    test('ToolCall preserves omitted optional enum fields', () {
+      final call = ToolCall.fromJson({
+        'toolCallId': 'tc1',
+        'title': 'Read file',
+      });
+
+      expect(call.kind, isNull);
+      expect(call.status, isNull);
+      expect(call.toJson(), isNot(contains('kind')));
+      expect(call.toJson(), isNot(contains('status')));
+    });
+
     test('ToolCallUpdate round-trips', () {
       final u = const ToolCallUpdate(
-          toolCallId: 'tc1', status: ToolCallStatus.failed);
+        toolCallId: 'tc1',
+        status: ToolCallStatus.failed,
+        rawInput: <String, Object?>{
+          'command': 'dart',
+          'args': <String>['test'],
+        },
+        rawOutput: <Object?>[true, 0, 'passed'],
+      );
       final json = jsonEncode(u.toJson());
       final decoded =
           ToolCallUpdate.fromJson(jsonDecode(json) as Map<String, Object?>);
       expect(decoded.toolCallId, 'tc1');
       expect(decoded.status, ToolCallStatus.failed);
+      expect(decoded.rawInput, {
+        'command': 'dart',
+        'args': ['test'],
+      });
+      expect(decoded.rawOutput, [true, 0, 'passed']);
     });
 
     test('ToolCallUpdate preserves omitted versus cleared collections', () {
       final omitted = ToolCallUpdate.fromJson({'toolCallId': 'tc1'});
+      expect(omitted.kind, isNull);
+      expect(omitted.status, isNull);
       expect(omitted.content, isNull);
       expect(omitted.locations, isNull);
+      expect(omitted.toJson(), isNot(contains('kind')));
+      expect(omitted.toJson(), isNot(contains('status')));
       expect(omitted.toJson(), isNot(contains('content')));
       expect(omitted.toJson(), isNot(contains('locations')));
 
@@ -156,6 +184,25 @@ void main() {
       expect(cleared.locations, isEmpty);
       expect(cleared.toJson()['content'], isEmpty);
       expect(cleared.toJson()['locations'], isEmpty);
+    });
+
+    test('ToolCall optional enum fields default only for unknown strings', () {
+      final call = ToolCall.fromJson({
+        'toolCallId': 'tc1',
+        'title': 'Read file',
+        'kind': 'future_kind',
+        'status': 'future_status',
+      });
+      final update = ToolCallUpdate.fromJson({
+        'toolCallId': 'tc1',
+        'kind': 'future_kind',
+        'status': 'future_status',
+      });
+
+      expect(call.kind, ToolKind.other);
+      expect(call.status, ToolCallStatus.pending);
+      expect(update.kind, ToolKind.other);
+      expect(update.status, ToolCallStatus.pending);
     });
   });
 

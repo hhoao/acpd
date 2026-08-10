@@ -22,24 +22,23 @@ Future<void> main(List<String> args) async {
     },
   );
 
-  final agent = AgentRole().handle('initialize', (params, ctx) {
+  final agent = AgentRole().onInitialize((ctx, request, cancellation) {
     return const InitializeResponse(
       protocolVersion: ProtocolVersion.v1,
       agentInfo: Implementation(
         name: 'simple-agent',
-        version: '0.1.0',
+        version: '1.0.0',
         title: 'Simple Echo Agent',
       ),
-    ).toJson();
-  }).handle('session/new', (params, ctx) {
-    return const NewSessionResponse(sessionId: 'session-1').toJson();
-  }).handle('session/prompt', (params, ctx) async {
-    final req = PromptRequest.fromJson(params);
-    final promptText = req.prompt.map(_textOf).join();
+    );
+  }).onNewSession((ctx, request, cancellation) {
+    return const NewSessionResponse(sessionId: 'session-1');
+  }).onPrompt((ctx, request, cancellation) async {
+    final promptText = request.prompt.map(_textOf).join();
 
     // Stream the echo back as agent message chunks.
     ctx.sessionUpdate(
-      sessionId: req.sessionId,
+      sessionId: request.sessionId,
       update: AgentMessageChunk(
         chunk: const ContentChunk(
           content: TextContentBlock(text: 'You said: '),
@@ -48,7 +47,7 @@ Future<void> main(List<String> args) async {
       ),
     );
     ctx.sessionUpdate(
-      sessionId: req.sessionId,
+      sessionId: request.sessionId,
       update: AgentMessageChunk(
         chunk: ContentChunk(
           content: TextContentBlock(text: '$promptText\n'),
@@ -57,7 +56,7 @@ Future<void> main(List<String> args) async {
       ),
     );
 
-    return const PromptResponse(stopReason: StopReason.endTurn).toJson();
+    return const PromptResponse(stopReason: StopReason.endTurn);
   }).connect(transport);
 
   stderr.writeln('[simple-agent] ready on stdio');

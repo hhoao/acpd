@@ -12,8 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `acpd` core package: full ACP v1 schema types (enums, content blocks, tool
   calls, session updates, capabilities, all request/response pairs), JSON-RPC
   2.0 engine (request/response correlation, notifications, `$/cancel_request`
-  cancellation, error codes), `AgentRole`/`ClientRole` builders, and a
-  high-level `Session` helper.
+  cancellation, error codes), fully typed `AgentRole`/`ClientRole` handlers,
+  and a high-level `Session` helper.
 - `acpd_io`: `StdioTransport`, `LineBufferedCodec`, and `AcpAgent` subprocess
   management.
 - `acpd_http`: HTTP + scoped SSE and WebSocket clients and servers, with

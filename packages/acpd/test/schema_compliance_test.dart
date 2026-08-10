@@ -173,7 +173,7 @@ void main() {
         ['image', isA<ImageContent>()],
         ['audio', isA<AudioContent>()],
         ['resource_link', isA<ResourceLink>()],
-        ['embedded_resource', isA<EmbeddedResource>()],
+        ['resource', isA<EmbeddedResource>()],
       ]) {
         final type = entry[0] as String;
         final matcher = entry[1];
@@ -191,7 +191,7 @@ void main() {
           case 'resource_link':
             json['name'] = 'n';
             json['uri'] = 'u';
-          case 'embedded_resource':
+          case 'resource':
             json['resource'] = {'text': 't', 'uri': 'u'};
         }
         expect(ContentBlock.fromJson(json), matcher);

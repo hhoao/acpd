@@ -98,6 +98,10 @@ void main() {
     });
   });
 
+  test('SessionUpdateNotification exposes its wire method', () {
+    expect(SessionUpdateNotification.methodName, 'session/update');
+  });
+
   group('audit: CancelNotification', () {
     test('round-trips', () {
       final n = const CancelNotification(sessionId: 's1');

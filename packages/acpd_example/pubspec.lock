@@ -7,14 +7,14 @@ packages:
       path: "../acpd"
       relative: true
     source: path
-    version: "0.1.0"
+    version: "1.0.0"
   acpd_io:
     dependency: "direct main"
     description:
       path: "../acpd_io"
       relative: true
     source: path
-    version: "0.1.0"
+    version: "1.0.0"
   lints:
     dependency: "direct dev"
     description:

@@ -4,7 +4,7 @@
 
 # acpd — Dart Agent Client Protocol SDK
 
-[![CI](https://github.com/agentclientprotocol/dart-sdk/actions/workflows/ci.yml/badge.svg)](https://github.com/agentclientprotocol/dart-sdk/actions/workflows/ci.yml)
+[![CI](https://github.com/fluttercandies/acpd/actions/workflows/ci.yml/badge.svg)](https://github.com/fluttercandies/acpd/actions/workflows/ci.yml)
 [![pub package](https://img.shields.io/pub/v/acpd.svg)](https://pub.dev/packages/acpd)
 [![license](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
@@ -43,8 +43,10 @@ Future<void> main() async {
     const AcpAgentConfig(command: 'my-agent'),
   );
   final client = ClientRole()
-      .handleRequest('session/request_permission', (params, context) {
-        return const PermissionCancelled().toJson();
+      .onRequestPermission((context, request, cancellation) {
+        return const RequestPermissionResponse(
+          outcome: PermissionCancelled(),
+        );
       })
       .connect(agent.transport);
 
@@ -83,6 +85,8 @@ final transport = await AcpHttpClient('https://agent.example').connect();
 ## 协议覆盖
 
 - 完整的稳定版 ACP v1 Schema 和强类型请求/响应模型。
+- `AgentRole` 与 `ClientRole` 为全部稳定版 ACP v1 方法提供强类型 Handler；
+  raw Handler 仅用于协议扩展。
 - 单条与批量 JSON-RPC 帧，批量响应保持顺序和分组。
 - 双向并发请求、通知、超时和协作式取消。
 - 会话创建/加载、Prompt Turn、流式更新、模式、配置、权限、文件系统和终端 API。

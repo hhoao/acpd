@@ -5,15 +5,14 @@ import 'package:acpd/acpd.dart';
 /// Runs a complete in-process ACP client and agent exchange.
 Future<void> runExample() async {
   final transports = _MemoryTransportPair();
-  final agent = AgentRole().handle('initialize', (params, context) {
+  final agent = AgentRole().onInitialize((context, request, cancellation) {
     return const InitializeResponse(
       protocolVersion: ProtocolVersion.v1,
       agentInfo: Implementation(name: 'echo-agent', version: '1.0.0'),
-    ).toJson();
-  }).handle('session/new', (params, context) {
-    return const NewSessionResponse(sessionId: 'example-session').toJson();
-  }).handle('session/prompt', (params, context) {
-    final request = PromptRequest.fromJson(params);
+    );
+  }).onNewSession((context, request, cancellation) {
+    return const NewSessionResponse(sessionId: 'example-session');
+  }).onPrompt((context, request, cancellation) {
     final text = request.prompt
         .whereType<TextContentBlock>()
         .map((block) => block.text)
@@ -26,7 +25,7 @@ Future<void> runExample() async {
         ),
       ),
     );
-    return const PromptResponse(stopReason: StopReason.endTurn).toJson();
+    return const PromptResponse(stopReason: StopReason.endTurn);
   }).connect(transports.agent);
 
   try {

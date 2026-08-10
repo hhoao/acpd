@@ -36,10 +36,40 @@ void main() {
       final outcome =
           await agent.agent.requestPermission(const RequestPermissionRequest(
         sessionId: 's',
-        toolCall: ToolCall(toolCallId: 't', title: 'X'),
+        toolCall: ToolCallUpdate(toolCallId: 't', title: 'X'),
         options: [],
       ));
       expect(outcome, isA<PermissionSelected>());
+      await agent.close();
+      await mock.close();
+    });
+
+    test('typed request timeout cancels the client handler', () async {
+      final mock = MockClient();
+      final cancelled = Completer<void>();
+      mock.connection.onCancellableRequest(
+        RequestPermissionRequest.methodName,
+        (params, cancellation) async {
+          await cancellation.whenCancelled;
+          cancelled.complete();
+          return const PermissionCancelled().toJson();
+        },
+      );
+      final agent = AgentRole().connect(mock.agentTransport);
+
+      await expectLater(
+        agent.agent.requestPermission(
+          const RequestPermissionRequest(
+            sessionId: 's',
+            toolCall: ToolCallUpdate(toolCallId: 't', title: 'X'),
+            options: [],
+          ),
+          timeout: const Duration(milliseconds: 20),
+        ),
+        throwsA(isA<TimeoutException>()),
+      );
+      await cancelled.future.timeout(const Duration(seconds: 1));
+
       await agent.close();
       await mock.close();
     });

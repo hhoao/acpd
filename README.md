@@ -4,7 +4,7 @@
 
 # acpd — Dart Agent Client Protocol SDK
 
-[![CI](https://github.com/agentclientprotocol/dart-sdk/actions/workflows/ci.yml/badge.svg)](https://github.com/agentclientprotocol/dart-sdk/actions/workflows/ci.yml)
+[![CI](https://github.com/fluttercandies/acpd/actions/workflows/ci.yml/badge.svg)](https://github.com/fluttercandies/acpd/actions/workflows/ci.yml)
 [![pub package](https://img.shields.io/pub/v/acpd.svg)](https://pub.dev/packages/acpd)
 [![license](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
@@ -43,8 +43,10 @@ Future<void> main() async {
     const AcpAgentConfig(command: 'my-agent'),
   );
   final client = ClientRole()
-      .handleRequest('session/request_permission', (params, context) {
-        return const PermissionCancelled().toJson();
+      .onRequestPermission((context, request, cancellation) {
+        return const RequestPermissionResponse(
+          outcome: PermissionCancelled(),
+        );
       })
       .connect(agent.transport);
 
@@ -83,6 +85,8 @@ final transport = await AcpHttpClient('https://agent.example').connect();
 ## Protocol coverage
 
 - Complete stable ACP v1 schema and typed request/response models.
+- Typed `AgentRole` and `ClientRole` handlers for every stable ACP v1 method;
+  raw handlers remain available only for protocol extensions.
 - Single and batch JSON-RPC frames with ordered grouped responses.
 - Concurrent bidirectional requests, notifications, timeouts, and cooperative cancellation.
 - Session creation/loading, prompt turns, streamed updates, modes, config options, permissions, filesystem, and terminal APIs.

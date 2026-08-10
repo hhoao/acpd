@@ -463,7 +463,7 @@ void main() {
       roundTrip(
         const RequestPermissionRequest(
           sessionId: 's',
-          toolCall: ToolCall(
+          toolCall: ToolCallUpdate(
             toolCallId: 'tc',
             title: 'Read',
             kind: ToolKind.read,

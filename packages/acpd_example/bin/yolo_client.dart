@@ -40,7 +40,7 @@ Future<void> main(List<String> args) async {
     // 1. Initialize
     final init = await client.client.initialize(const InitializeRequest(
       protocolVersion: ProtocolVersion.v1,
-      clientInfo: Implementation(name: 'yolo-client', version: '0.1.0'),
+      clientInfo: Implementation(name: 'yolo-client', version: '1.0.0'),
     ));
     print('[yolo-client] connected to ${init.agentInfo?.name} '
         '(protocol ${init.protocolVersion.value})');

@@ -34,7 +34,7 @@ void main() {
     final outcome =
         await agent.agent.requestPermission(const RequestPermissionRequest(
       sessionId: 's1',
-      toolCall: ToolCall(toolCallId: 'tc', title: 'x'),
+      toolCall: ToolCallUpdate(toolCallId: 'tc', title: 'x'),
       options: [],
     ));
     expect(outcome, isA<PermissionCancelled>());

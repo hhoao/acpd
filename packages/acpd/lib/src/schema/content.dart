@@ -2,7 +2,7 @@
 ///
 /// [ContentBlock] is the discriminated union consumed by prompts, session
 /// updates, and tool-call results. Variants are distinguished by a `type`
-/// field: `text`, `image`, `audio`, `resource_link`, or `embedded_resource`.
+/// field: `text`, `image`, `audio`, `resource_link`, or `resource`.
 library;
 
 import '../json_codec.dart';
@@ -31,7 +31,7 @@ sealed class ContentBlock {
       'image' => ImageContent.fromJson(json),
       'audio' => AudioContent.fromJson(json),
       'resource_link' => ResourceLink.fromJson(json),
-      'embedded_resource' => EmbeddedResource.fromJson(json),
+      'resource' => EmbeddedResource.fromJson(json),
       _ => throw FormatException('Unknown content block type "$type": $json'),
     };
   }
@@ -286,7 +286,7 @@ final class EmbeddedResource extends ContentBlock {
     required this.resource,
     this.annotations,
     Map<String, Object?>? meta,
-  }) : super('embedded_resource', meta: meta);
+  }) : super('resource', meta: meta);
 
   /// The embedded resource payload.
   final ResourceContents resource;
@@ -323,8 +323,7 @@ final class EmbeddedResource extends ContentBlock {
           meta == other.meta;
 
   @override
-  int get hashCode =>
-      Object.hash('embedded_resource', resource, annotations, meta);
+  int get hashCode => Object.hash('resource', resource, annotations, meta);
 }
 
 Annotations? _readAnnotations(Object? raw) {

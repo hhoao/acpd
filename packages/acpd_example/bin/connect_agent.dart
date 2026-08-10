@@ -59,7 +59,7 @@ Future<void> main(List<String> args) async {
           protocolVersion: ProtocolVersion.v1,
           clientInfo: Implementation(
             name: 'acpd-test-client',
-            version: '0.1.0',
+            version: '1.0.0',
             title: 'acpd Test Client',
           ),
           clientCapabilities: ClientCapabilities(

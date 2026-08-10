@@ -1,11 +1,11 @@
 name: acpd_test
 description: "Test utilities for acpd — in-memory transport pair, mock agent/client, and protocol fixtures."
-version: 0.1.0
+version: 1.0.0
 
 homepage: https://agentclientprotocol.com/
-documentation: https://github.com/agentclientprotocol/dart-sdk/tree/main/packages/acpd_test
-issue_tracker: https://github.com/agentclientprotocol/dart-sdk/issues
-repository: https://github.com/agentclientprotocol/dart-sdk
+documentation: https://github.com/fluttercandies/acpd/tree/main/packages/acpd_test
+issue_tracker: https://github.com/fluttercandies/acpd/issues
+repository: https://github.com/fluttercandies/acpd
 
 topics:
   - acp
@@ -17,7 +17,7 @@ environment:
   sdk: ">=3.5.0 <4.0.0"
 
 dependencies:
-  acpd: ^0.1.0
+  acpd: ^1.0.0
 
 dev_dependencies:
   lints: ^5.0.0

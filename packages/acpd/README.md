@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/agentclientprotocol/dart-sdk/main/assets/acpd-logo.png" width="120" alt="acpd logo">
+  <img src="https://raw.githubusercontent.com/fluttercandies/acpd/main/assets/acpd-logo.png" width="120" alt="acpd logo">
 </p>
 
 # acpd
@@ -13,7 +13,7 @@ The platform-neutral Dart SDK for the [Agent Client Protocol (ACP)](https://agen
 - Every stable ACP v1 schema type and method.
 - Single and batch JSON-RPC frames with ordered grouped responses.
 - Concurrent bidirectional requests, notifications, extension methods, timeouts, and cooperative cancellation.
-- `AgentRole` and `ClientRole` builders with typed contexts, request timeouts, and cooperative cancellation.
+- `AgentRole` and `ClientRole` builders with typed handlers and contexts for every stable method, request timeouts, and cooperative cancellation.
 - High-level `Session` create/load/resume/close lifecycle with streamed updates, live modes, config options, and prompt results.
 - Pure Dart: VM, Flutter, Web, and WASM; no `dart:io` dependency.
 
@@ -53,7 +53,7 @@ Future<PromptTurnResult> promptAgent(
 }
 ```
 
-See the package [`example/`](example) and the full [workspace guide](https://github.com/agentclientprotocol/dart-sdk#readme).
+See the package [`example/`](example) and the full [workspace guide](https://github.com/fluttercandies/acpd#readme).
 
 ## License
 

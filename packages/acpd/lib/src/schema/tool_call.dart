@@ -71,8 +71,8 @@ class ToolCall {
   final ToolCallStatus? status;
   final List<ToolCallContent> content;
   final List<ToolCallLocation> locations;
-  final String? rawInput;
-  final String? rawOutput;
+  final Object? rawInput;
+  final Object? rawOutput;
   final Map<String, Object?> meta;
 
   factory ToolCall.fromJson(Map<String, Object?> json) {
@@ -80,12 +80,12 @@ class ToolCall {
       toolCallId: requireField<String>(json, 'toolCallId'),
       title: requireField<String>(json, 'title'),
       kind: _readKind(json['kind']),
-      status: ToolCallStatus.fromJson(json['status'] as String?),
+      status: _readStatus(json['status']),
       content: readListField(json, 'content', ToolCallContent.fromJson)
           .cast<ToolCallContent>(),
       locations: readListField(json, 'locations', ToolCallLocation.fromJson),
-      rawInput: readField<String>(json, 'rawInput'),
-      rawOutput: readField<String>(json, 'rawOutput'),
+      rawInput: json['rawInput'],
+      rawOutput: json['rawOutput'],
       meta: readMeta(json),
     );
   }
@@ -169,15 +169,15 @@ class ToolCallUpdate {
   /// Replacement locations when present. `null` means the field was omitted;
   /// an empty list explicitly clears the current locations.
   final List<ToolCallLocation>? locations;
-  final String? rawInput;
-  final String? rawOutput;
+  final Object? rawInput;
+  final Object? rawOutput;
   final Map<String, Object?> meta;
 
   factory ToolCallUpdate.fromJson(Map<String, Object?> json) {
     return ToolCallUpdate(
       toolCallId: requireField<String>(json, 'toolCallId'),
       kind: _readKind(json['kind']),
-      status: ToolCallStatus.fromJson(json['status'] as String?),
+      status: _readStatus(json['status']),
       title: readField<String>(json, 'title'),
       content: json['content'] is List
           ? readListField(json, 'content', ToolCallContent.fromJson)
@@ -186,8 +186,8 @@ class ToolCallUpdate {
       locations: json['locations'] is List
           ? readListField(json, 'locations', ToolCallLocation.fromJson)
           : null,
-      rawInput: readField<String>(json, 'rawInput'),
-      rawOutput: readField<String>(json, 'rawOutput'),
+      rawInput: json['rawInput'],
+      rawOutput: json['rawOutput'],
       meta: readMeta(json),
     );
   }
@@ -212,6 +212,11 @@ class ToolCallUpdate {
 
 ToolKind? _readKind(Object? raw) {
   if (raw is String) return ToolKind.fromJson(raw);
+  return null;
+}
+
+ToolCallStatus? _readStatus(Object? raw) {
+  if (raw is String) return ToolCallStatus.fromJson(raw);
   return null;
 }
 

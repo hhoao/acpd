@@ -10,6 +10,7 @@ import '../json_codec.dart';
 import '../jsonrpc/connection.dart';
 import '../schema/requests.dart';
 import '../schema/prompt_fs.dart';
+import '../schema/session_update.dart';
 
 /// The client's view of the agent, for issuing agent-side ACP requests.
 class ClientContext {
@@ -23,7 +24,7 @@ class ClientContext {
     Duration? timeout,
   }) {
     return _conn.sendRequest(
-      'initialize',
+      InitializeRequest.methodName,
       params: request.toJson(),
       mapResult: (r) => InitializeResponse.fromJson(asJsonObject(r)),
       timeout: timeout,
@@ -36,7 +37,7 @@ class ClientContext {
     Duration? timeout,
   }) {
     return _conn.sendRequest(
-      'authenticate',
+      AuthenticateRequest.methodName,
       params: request.toJson(),
       mapResult: (_) {},
       timeout: timeout,
@@ -46,7 +47,7 @@ class ClientContext {
   /// Sends a `logout` request.
   Future<void> logout({Duration? timeout}) {
     return _conn.sendRequest(
-      'logout',
+      LogoutRequest.methodName,
       params: const LogoutRequest().toJson(),
       mapResult: (_) {},
       timeout: timeout,
@@ -59,7 +60,7 @@ class ClientContext {
     Duration? timeout,
   }) {
     return _conn.sendRequest(
-      'session/new',
+      NewSessionRequest.methodName,
       params: request.toJson(),
       mapResult: (r) => NewSessionResponse.fromJson(asJsonObject(r)),
       timeout: timeout,
@@ -72,7 +73,7 @@ class ClientContext {
     Duration? timeout,
   }) {
     return _conn.sendRequest(
-      'session/load',
+      LoadSessionRequest.methodName,
       params: request.toJson(),
       mapResult: (r) => LoadSessionResponse.fromJson(asJsonObject(r)),
       timeout: timeout,
@@ -85,7 +86,7 @@ class ClientContext {
     Duration? timeout,
   }) {
     return _conn.sendRequest(
-      'session/list',
+      ListSessionsRequest.methodName,
       params: request.toJson(),
       mapResult: (r) => ListSessionsResponse.fromJson(asJsonObject(r)),
       timeout: timeout,
@@ -98,7 +99,7 @@ class ClientContext {
     Duration? timeout,
   }) {
     return _conn.sendRequest(
-      'session/delete',
+      DeleteSessionRequest.methodName,
       params: request.toJson(),
       mapResult: (_) {},
       timeout: timeout,
@@ -111,7 +112,7 @@ class ClientContext {
     Duration? timeout,
   }) {
     return _conn.sendRequest(
-      'session/resume',
+      ResumeSessionRequest.methodName,
       params: request.toJson(),
       mapResult: (r) => ResumeSessionResponse.fromJson(asJsonObject(r)),
       timeout: timeout,
@@ -124,7 +125,7 @@ class ClientContext {
     Duration? timeout,
   }) {
     return _conn.sendRequest(
-      'session/close',
+      CloseSessionRequest.methodName,
       params: request.toJson(),
       mapResult: (_) {},
       timeout: timeout,
@@ -137,7 +138,7 @@ class ClientContext {
     Duration? timeout,
   }) {
     return _conn.sendRequest(
-      'session/set_mode',
+      SetSessionModeRequest.methodName,
       params: request.toJson(),
       mapResult: (_) {},
       timeout: timeout,
@@ -150,7 +151,7 @@ class ClientContext {
     Duration? timeout,
   }) {
     return _conn.sendRequest(
-      'session/set_config_option',
+      SetSessionConfigOptionRequest.methodName,
       params: request.toJson(),
       mapResult: (r) =>
           SetSessionConfigOptionResponse.fromJson(asJsonObject(r)),
@@ -166,7 +167,7 @@ class ClientContext {
     Duration? timeout,
   }) {
     return _conn.sendRequest(
-      'session/prompt',
+      PromptRequest.methodName,
       params: request.toJson(),
       mapResult: (r) => PromptResponse.fromJson(asJsonObject(r)),
       timeout: timeout,
@@ -175,6 +176,9 @@ class ClientContext {
 
   /// Sends a `session/cancel` notification.
   void cancel(String sessionId) {
-    _conn.notify('session/cancel', params: {'sessionId': sessionId});
+    _conn.notify(
+      CancelNotification.methodName,
+      params: CancelNotification(sessionId: sessionId).toJson(),
+    );
   }
 }
