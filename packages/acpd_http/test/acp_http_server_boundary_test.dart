@@ -55,17 +55,28 @@ void main() {
     );
     await server.listen(InternetAddress.loopbackIPv4, 0);
     addTearDown(() => server.close(force: true));
-    final client = HttpClient();
-    addTearDown(() => client.close(force: true));
+    final socket = await Socket.connect(
+      server.server.address,
+      server.server.port,
+    );
+    addTearDown(socket.destroy);
+    socket.write(
+      'POST ${server.endpoint.path} HTTP/1.1\r\n'
+      'Host: ${server.server.address.address}:${server.server.port}\r\n'
+      'Content-Type: application/json\r\n'
+      'Transfer-Encoding: chunked\r\n'
+      'Connection: close\r\n'
+      '\r\n'
+      '21\r\n'
+      '${'x' * 33}\r\n'
+      '0\r\n'
+      '\r\n',
+    );
+    await socket.flush();
+    final response = await utf8.decoder.bind(socket).join();
 
-    final request = await client.postUrl(server.endpoint);
-    request.headers.contentType = ContentType.json;
-    request.write('x' * 33);
-    final response = await request.close();
-    final body = await utf8.decoder.bind(response).join();
-
-    expect(response.statusCode, HttpStatus.requestEntityTooLarge);
-    expect(body, contains('32 bytes'));
+    expect(response, startsWith('HTTP/1.1 413'));
+    expect(response, contains('32 bytes'));
   });
 
   test('conflicting session header is rejected without agent dispatch',

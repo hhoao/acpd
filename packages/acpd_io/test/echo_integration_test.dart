@@ -1,4 +1,4 @@
-import 'dart:io' show Directory;
+import 'dart:io' show Directory, Platform;
 import 'package:test/test.dart';
 import 'package:acpd/acpd.dart';
 import 'package:acpd_io/acpd_io.dart';
@@ -7,7 +7,7 @@ void main() {
   group('integration: real subprocess echo agent', () {
     test('full ACP exchange over stdio', () async {
       final agent = await AcpAgent.start(AcpAgentConfig(
-        command: 'dart',
+        command: Platform.resolvedExecutable,
         args: [
           'run',
           'test/fixtures/echo_agent.dart',
@@ -53,10 +53,15 @@ void main() {
     }, timeout: const Timeout(Duration(seconds: 30)));
 
     test('stderr is captured when agent writes to it', () async {
-      // echo_agent doesn't write stderr, so spawn sh that does.
-      final agent = await AcpAgent.start(const AcpAgentConfig(
-        command: '/bin/sh',
-        args: ['-c', 'echo "stderr msg" >&2; sleep 0.2'],
+      final agent = await AcpAgent.start(AcpAgentConfig(
+        command: Platform.resolvedExecutable,
+        args: const [
+          'run',
+          'test/fixtures/process_fixture.dart',
+          'stderr',
+          'stderr msg',
+        ],
+        workingDirectory: Directory.current.path,
       ));
       final line = await agent.stderr.first.timeout(
         const Duration(seconds: 3),

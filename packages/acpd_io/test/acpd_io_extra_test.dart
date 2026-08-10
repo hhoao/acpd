@@ -67,10 +67,7 @@ void main() {
   });
   group('AcpAgent process lifecycle', () {
     test('spawns sleep and kill terminates it', () async {
-      final agent = await AcpAgent.start(const AcpAgentConfig(
-        command: '/bin/sleep',
-        args: ['30'],
-      ));
+      final agent = await AcpAgent.start(_fixtureConfig(['sleep', '30']));
       expect(agent.pid, greaterThan(0));
       final killed = await agent.kill();
       expect(killed, isTrue);
@@ -79,10 +76,7 @@ void main() {
     });
 
     test('close returns an exit code', () async {
-      final agent = await AcpAgent.start(const AcpAgentConfig(
-        command: '/bin/echo',
-        args: ['hi'],
-      ));
+      final agent = await AcpAgent.start(_fixtureConfig(['stdout', 'hi']));
       final code = await agent.close();
       expect(code, isA<int>());
     });
@@ -112,3 +106,9 @@ void main() {
     });
   });
 }
+
+AcpAgentConfig _fixtureConfig(List<String> arguments) => AcpAgentConfig(
+      command: Platform.resolvedExecutable,
+      args: ['run', 'test/fixtures/process_fixture.dart', ...arguments],
+      workingDirectory: Directory.current.path,
+    );

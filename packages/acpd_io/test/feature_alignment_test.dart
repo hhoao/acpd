@@ -99,30 +99,37 @@ void main() {
 
   group('command-string parsing', () {
     test('simple command + args', () async {
-      final agent = await AcpAgent.fromCommandString('/bin/echo hello');
+      final agent = await AcpAgent.fromCommandString(
+        'dart run test/fixtures/process_fixture.dart exit',
+      );
       expect(agent.pid, greaterThan(0));
+      expect(await agent.exitCode, 0);
       await agent.close();
     });
 
     test('env vars before command', () async {
-      final agent = await AcpAgent.fromCommandString('FOO=bar /bin/echo hi');
-      expect(agent.pid, greaterThan(0));
+      final agent = await AcpAgent.fromCommandString(
+        'FOO=bar dart run test/fixtures/process_fixture.dart stderr-env FOO',
+      );
+      expect(await agent.stderr.first, 'bar');
       await agent.close();
     });
 
     test('quoted arguments', () async {
-      final agent = await AcpAgent.fromCommandString('/bin/echo "hello world"');
-      expect(agent.pid, greaterThan(0));
+      final agent = await AcpAgent.fromCommandString(
+        'dart run test/fixtures/process_fixture.dart stderr "hello world"',
+      );
+      expect(await agent.stderr.first, 'hello world');
       await agent.close();
     });
 
     test('rejects malformed quoting and escaping', () {
       expect(
-        () => AcpAgent.fromCommandString('/bin/echo "unterminated'),
+        () => AcpAgent.fromCommandString('dart "unterminated'),
         throwsFormatException,
       );
       expect(
-        () => AcpAgent.fromCommandString('/bin/echo trailing\\'),
+        () => AcpAgent.fromCommandString('dart trailing\\'),
         throwsFormatException,
       );
     });
@@ -131,20 +138,25 @@ void main() {
   group('JSON config parsing', () {
     test('fromJson spawns from JSON object', () async {
       final agent = await AcpAgent.fromJson({
-        'command': '/bin/echo',
-        'args': ['test'],
+        'command': Platform.resolvedExecutable,
+        'args': [
+          'run',
+          'test/fixtures/process_fixture.dart',
+          'stderr',
+          'test',
+        ],
+        'workingDirectory': Directory.current.path,
       });
-      expect(agent.pid, greaterThan(0));
+      expect(await agent.stderr.first, 'test');
       await agent.close();
     });
   });
 
   group('stderr capture', () {
     test('captures stderr output', () async {
-      final agent = await AcpAgent.start(const AcpAgentConfig(
-        command: '/bin/sh',
-        args: ['-c', 'echo "error output" >&2; sleep 0.1'],
-      ));
+      final agent = await AcpAgent.start(
+        _fixtureConfig(['stderr', 'error output']),
+      );
       final lines = await agent.stderr.first.timeout(
         const Duration(seconds: 3),
       );
@@ -178,9 +190,8 @@ void main() {
   group('LineDirection trace callback', () {
     test('onLine fires for sent and received lines', () async {
       final traced = <(String, LineDirection)>[];
-      // Spawn cat which echoes stdin to stdout.
       final agent = await AcpAgent.start(
-        const AcpAgentConfig(command: '/bin/cat'),
+        _fixtureConfig(['echo']),
         onLine: (line, dir) => traced.add((line, dir)),
       );
       final transport = agent.transport;
@@ -198,18 +209,27 @@ void main() {
 
   group('AcpAgent lifecycle', () {
     test('exitCode completes after natural exit', () async {
-      final agent = await AcpAgent.start(const AcpAgentConfig(
-        command: '/bin/echo',
-        args: ['done'],
-      ));
+      final agent = await AcpAgent.start(_fixtureConfig(['exit']));
       final code = await agent.exitCode;
       expect(code, 0);
+      await agent.close();
     });
 
-    test('onLine getter returns the registered callback', () {
-      // Verify the getter exists and start succeeds.
-      expect(AcpAgent.start(const AcpAgentConfig(command: '/usr/bin/true')),
-          completes);
+    test('onLine getter returns the registered callback', () async {
+      void trace(String _, LineDirection __) {}
+
+      final agent = await AcpAgent.start(
+        _fixtureConfig(['exit']),
+        onLine: trace,
+      );
+      expect(agent.onLine, same(trace));
+      await agent.close();
     });
   });
 }
+
+AcpAgentConfig _fixtureConfig(List<String> arguments) => AcpAgentConfig(
+      command: Platform.resolvedExecutable,
+      args: ['run', 'test/fixtures/process_fixture.dart', ...arguments],
+      workingDirectory: Directory.current.path,
+    );
