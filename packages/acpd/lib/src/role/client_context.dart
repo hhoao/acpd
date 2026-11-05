@@ -165,8 +165,16 @@ class ClientContext {
   Future<PromptResponse> prompt(
     PromptRequest request, {
     Duration? timeout,
+  }) =>
+      promptCancellable(request, timeout: timeout).future;
+
+  /// Sends a `session/prompt` request and returns a handle that can abandon
+  /// the turn locally when the agent does not answer `session/cancel`.
+  RequestHandle<PromptResponse> promptCancellable(
+    PromptRequest request, {
+    Duration? timeout,
   }) {
-    return _conn.sendRequest(
+    return _conn.sendCancellableRequest(
       PromptRequest.methodName,
       params: request.toJson(),
       mapResult: (r) => PromptResponse.fromJson(asJsonObject(r)),

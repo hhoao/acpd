@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Add `Connection.sendCancellableRequest` and `ClientContext.promptCancellable`
+  returning a `RequestHandle` that abandons an in-flight request locally. This
+  lets clients end a prompt turn when the agent never answers `session/cancel`,
+  and drops the peer's late response instead of leaving the request pending.
+
 ## 1.0.0
 
 - Complete stable ACP v1 schema and typed contexts.

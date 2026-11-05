@@ -188,6 +188,49 @@ void main() {
       await cancelled.future;
     });
 
+    test(
+      'sendCancellableRequest cancel rejects the request and drops the late '
+      'response',
+      () async {
+        final started = Completer<void>();
+        final peerCancelled = Completer<void>();
+        agent.onCancellableRequest('long', (_, cancellation) async {
+          started.complete();
+          await cancellation.whenCancelled;
+          return 'late result';
+        });
+        agent.onNotification(r'$/cancel_request', (params) {
+          if (params is Map && params['requestId'] == 1) {
+            if (!peerCancelled.isCompleted) peerCancelled.complete();
+          }
+        });
+
+        final handle = client.sendCancellableRequest(
+          'long',
+          mapResult: (result) => result,
+        );
+        expect(handle.id, 1);
+        await started.future;
+        handle.cancel();
+
+        await expectLater(
+          handle.future,
+          throwsA(
+            isA<RpcError>().having(
+              (error) => error.code,
+              'code',
+              ErrorCode.requestCancelled.code,
+            ),
+          ),
+        );
+        await peerCancelled.future;
+        // The peer's late response arrives after the pending entry is gone;
+        // it must not throw or revive the completed request.
+        await Future<void>.delayed(Duration.zero);
+        expect(client.isClosed, isFalse);
+      },
+    );
+
     test('cancellation does not affect a same-id reverse request', () async {
       final inboundStarted = Completer<void>();
       final reverseStarted = Completer<void>();

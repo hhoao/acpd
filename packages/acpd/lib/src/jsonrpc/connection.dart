@@ -148,6 +148,25 @@ class Connection {
     Object? params,
     required T Function(Object? result) mapResult,
     Duration? timeout,
+  }) =>
+      sendCancellableRequest<T>(
+        method,
+        params: params,
+        mapResult: mapResult,
+        timeout: timeout,
+      ).future;
+
+  /// Sends a request and returns a handle that can abandon it locally.
+  ///
+  /// [mapResult] decodes the raw result map into [T]. Throws [RpcError] if the
+  /// peer returns an error. Cancelling the handle sends `$/cancel_request`,
+  /// removes the pending entry, and completes the future with a
+  /// `requestCancelled` [RpcError]; any late peer response is ignored.
+  RequestHandle<T> sendCancellableRequest<T>(
+    String method, {
+    Object? params,
+    required T Function(Object? result) mapResult,
+    Duration? timeout,
   }) {
     if (_closed) {
       throw StateError('Connection is closed');
@@ -187,7 +206,11 @@ class Connection {
       timer?.cancel();
       rethrow;
     }
-    return completer.future.then(mapResult);
+    return RequestHandle<T>._(
+      id,
+      completer.future.then(mapResult),
+      () => cancelRequest(id),
+    );
   }
 
   /// Sends a notification (no response expected).
@@ -549,6 +572,34 @@ class Connection {
         fatal: fatal,
       ),
     );
+  }
+}
+
+/// A handle to an in-flight [Connection] request that can be abandoned
+/// locally.
+///
+/// Created by [Connection.sendCancellableRequest]. [cancel] is best-effort on
+/// the wire (`$/cancel_request`) and authoritative locally: the pending entry
+/// is removed and [future] completes with a `requestCancelled` [RpcError], so
+/// a peer that never answers the request cannot pin the caller.
+final class RequestHandle<T> {
+  RequestHandle._(this.id, this.future, this._cancel);
+
+  /// The JSON-RPC id assigned to this request.
+  final Object id;
+
+  /// The typed response, or a `requestCancelled` error after [cancel].
+  final Future<T> future;
+
+  final void Function() _cancel;
+
+  bool _cancelled = false;
+
+  /// Cancels the request. Idempotent.
+  void cancel() {
+    if (_cancelled) return;
+    _cancelled = true;
+    _cancel();
   }
 }
 
