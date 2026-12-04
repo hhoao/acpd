@@ -7,6 +7,8 @@
 library;
 
 import '../json_codec.dart';
+import 'content.dart';
+import 'enums.dart';
 import 'tool_call.dart';
 import 'tool_call_content.dart';
 import 'plan.dart';
@@ -27,6 +29,9 @@ extension type const SessionUpdateKind(String value) {
   static const configOptionUpdate = SessionUpdateKind('config_option_update');
   static const sessionInfoUpdate = SessionUpdateKind('session_info_update');
   static const usageUpdate = SessionUpdateKind('usage_update');
+  static const compactionUpdate = SessionUpdateKind('compaction_update');
+  static const compactionSummaryChunk =
+      SessionUpdateKind('compaction_summary_chunk');
 }
 
 /// A session update — one of 11 variants.
@@ -55,6 +60,9 @@ sealed class SessionUpdate {
       'config_option_update' => ConfigOptionSessionUpdate.fromJson(json),
       'session_info_update' => SessionInfoSessionUpdate.fromJson(json),
       'usage_update' => UsageSessionUpdate.fromJson(json),
+      'compaction_update' => CompactionUpdateSession.fromJson(json),
+      'compaction_summary_chunk' =>
+        CompactionSummaryChunkSession.fromJson(json),
       _ => throw FormatException('Unknown session update "$kind": $json'),
     };
   }
@@ -419,6 +427,98 @@ class CancelNotification {
 
   Map<String, Object?> toJson() {
     final json = <String, Object?>{'sessionId': sessionId};
+    writeMeta(json, meta);
+    return json;
+  }
+}
+
+/// The agent compacted (or is compacting) the conversation history.
+///
+/// The summary is the retained history the agent will keep in context. It is
+/// only valid on [CompactionStatus.completed]; [error] only on
+/// [CompactionStatus.failed]. Omitted fields mean "unchanged".
+final class CompactionUpdateSession extends SessionUpdate {
+  CompactionUpdateSession({
+    required this.compactionId,
+    required this.status,
+    this.summary,
+    this.error,
+    Map<String, Object?>? meta,
+  })  : meta = meta ?? const {},
+        super(SessionUpdateKind.compactionUpdate);
+
+  final String compactionId;
+  final CompactionStatus status;
+  final List<ContentBlock>? summary;
+  final String? error;
+
+  @override
+  final Map<String, Object?> meta;
+
+  factory CompactionUpdateSession.fromJson(Map<String, Object?> json) {
+    final rawSummary = json['summary'];
+    return CompactionUpdateSession(
+      compactionId: requireField<String>(json, 'compactionId'),
+      status: CompactionStatus.fromJson(readField<String>(json, 'status')),
+      summary: rawSummary is List
+          ? [
+              for (final item in rawSummary)
+                if (item is Map)
+                  ContentBlock.fromJson(Map<String, Object?>.from(item)),
+            ]
+          : null,
+      error: readField<String>(json, 'error'),
+      meta: readMeta(json),
+    );
+  }
+
+  @override
+  Map<String, Object?> toJson() {
+    final json = <String, Object?>{
+      'sessionUpdate': kind.value,
+      'compactionId': compactionId,
+      'status': status.toJson(),
+      if (summary != null)
+        'summary': [for (final block in summary!) block.toJson()],
+      if (error != null) 'error': error,
+    };
+    writeMeta(json, meta);
+    return json;
+  }
+}
+
+/// A streamed chunk of the retained summary for [compactionId].
+final class CompactionSummaryChunkSession extends SessionUpdate {
+  CompactionSummaryChunkSession({
+    required this.compactionId,
+    required this.content,
+    Map<String, Object?>? meta,
+  })  : meta = meta ?? const {},
+        super(SessionUpdateKind.compactionSummaryChunk);
+
+  final String compactionId;
+  final ContentBlock content;
+
+  @override
+  final Map<String, Object?> meta;
+
+  factory CompactionSummaryChunkSession.fromJson(Map<String, Object?> json) {
+    return CompactionSummaryChunkSession(
+      compactionId: requireField<String>(json, 'compactionId'),
+      content: ContentBlock.fromJson(
+        requireField<Map<String, Object?>>(json, 'content'),
+      ),
+      meta: readMeta(json),
+    );
+  }
+
+  @override
+  Map<String, Object?> toJson() {
+    final json = <String, Object?>{
+      'sessionUpdate': kind.value,
+      'compactionId': compactionId,
+      'content': content.toJson(),
+    };
     writeMeta(json, meta);
     return json;
   }

@@ -171,15 +171,22 @@ BooleanConfigOptionCapabilities? _readBooleanFlag(Object? raw) {
 /// Client-side session capabilities.
 class ClientSessionCapabilities {
   const ClientSessionCapabilities(
-      {this.configOptions, Map<String, Object?>? meta})
+      {this.configOptions, this.compaction, Map<String, Object?>? meta})
       : meta = meta ?? const {};
 
   final SessionConfigOptionsCapabilities? configOptions;
+
+  /// Declares that the client renders context-compaction updates. Agents that
+  /// see this advertise `compaction_update` / `compaction_summary_chunk`
+  /// instead of encoding summaries as ordinary message text.
+  final CompactionCapabilities? compaction;
+
   final Map<String, Object?> meta;
 
   factory ClientSessionCapabilities.fromJson(Map<String, Object?> json) {
     return ClientSessionCapabilities(
       configOptions: _readConfigOptions(json['configOptions']),
+      compaction: _readCompaction(json['compaction']),
       meta: readMeta(json),
     );
   }
@@ -187,10 +194,31 @@ class ClientSessionCapabilities {
   Map<String, Object?> toJson() {
     final json = <String, Object?>{};
     if (configOptions != null) json['configOptions'] = configOptions!.toJson();
+    if (compaction != null) json['compaction'] = compaction!.toJson();
     writeMeta(json, meta);
     return json;
   }
 }
+
+/// Context-compaction capability marker (currently a presence flag).
+class CompactionCapabilities {
+  const CompactionCapabilities({Map<String, Object?>? meta})
+      : meta = meta ?? const {};
+
+  final Map<String, Object?> meta;
+
+  factory CompactionCapabilities.fromJson(Map<String, Object?> json) =>
+      CompactionCapabilities(meta: readMeta(json));
+
+  Map<String, Object?> toJson() {
+    final json = <String, Object?>{};
+    writeMeta(json, meta);
+    return json;
+  }
+}
+
+CompactionCapabilities? _readCompaction(Object? raw) =>
+    raw is Map<String, Object?> ? CompactionCapabilities.fromJson(raw) : null;
 
 SessionConfigOptionsCapabilities? _readConfigOptions(Object? raw) {
   if (raw is Map<String, Object?>) {

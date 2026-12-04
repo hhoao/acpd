@@ -123,6 +123,33 @@ enum ToolCallStatus {
       };
 }
 
+/// Lifecycle of a context-window compaction.
+///
+/// Unknown wire values map to [other] so a newer agent cannot break the client.
+enum CompactionStatus {
+  inProgress,
+  completed,
+  failed,
+  cancelled,
+  other;
+
+  static CompactionStatus fromJson(String? value) => switch (value) {
+        'in_progress' => inProgress,
+        'completed' => completed,
+        'failed' => failed,
+        'cancelled' => cancelled,
+        _ => other,
+      };
+
+  String toJson() => switch (this) {
+        inProgress => 'in_progress',
+        completed => 'completed',
+        failed => 'failed',
+        cancelled => 'cancelled',
+        other => 'other',
+      };
+}
+
 /// Reasons why an agent stops processing a prompt turn.
 enum StopReason {
   endTurn,

@@ -231,4 +231,63 @@ void main() {
       expect(SessionConfigSelectOptions.fromJson([]), isNull);
     });
   });
+
+  group('Compaction', () {
+    test('compaction_update parses and round-trips', () {
+      final json = <String, Object?>{
+        'sessionUpdate': 'compaction_update',
+        'compactionId': 'cmp-1',
+        'status': 'completed',
+        'summary': [
+          {'type': 'text', 'text': 'kept history'},
+        ],
+      };
+
+      final update = SessionUpdate.fromJson(json);
+      expect(update, isA<CompactionUpdateSession>());
+      final compaction = update as CompactionUpdateSession;
+      expect(compaction.compactionId, 'cmp-1');
+      expect(compaction.status, CompactionStatus.completed);
+      expect(
+        compaction.summary,
+        [const TextContentBlock(text: 'kept history')],
+      );
+      expect(compaction.toJson(), equals(json));
+    });
+
+    test('unknown compaction status degrades to other', () {
+      final update = SessionUpdate.fromJson(<String, Object?>{
+        'sessionUpdate': 'compaction_update',
+        'compactionId': 'cmp-1',
+        'status': 'paused',
+      }) as CompactionUpdateSession;
+      expect(update.status, CompactionStatus.other);
+    });
+
+    test('compaction_summary_chunk round-trips', () {
+      final json = <String, Object?>{
+        'sessionUpdate': 'compaction_summary_chunk',
+        'compactionId': 'cmp-1',
+        'content': {'type': 'text', 'text': 'part'},
+      };
+
+      final chunk =
+          SessionUpdate.fromJson(json) as CompactionSummaryChunkSession;
+      expect(chunk.compactionId, 'cmp-1');
+      expect(chunk.content, const TextContentBlock(text: 'part'));
+      expect(chunk.toJson(), equals(json));
+    });
+
+    test('client session capabilities advertise compaction', () {
+      const capabilities = ClientSessionCapabilities(
+        compaction: CompactionCapabilities(),
+      );
+      final json = capabilities.toJson();
+      expect(json['compaction'], isEmpty);
+      expect(
+        ClientSessionCapabilities.fromJson(json).compaction,
+        isA<CompactionCapabilities>(),
+      );
+    });
+  });
 }
